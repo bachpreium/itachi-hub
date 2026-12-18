@@ -80,12 +80,13 @@ local function createItachiUI(onChange, imageAsset)
         table.insert(connections, connection)
         return connection
     end
-    local state = { enabled = false, weapon = "Vo", count = 5 }
+    local state = { enabled = false, weapon = "Vo", count = 5, mode = "level" }
     local weaponNames = { Vo = "VÕ", Kiem = "KIẾM", Sung = "SÚNG", Trai = "TRÁI" }
     local function notify()
         if type(onChange) == "function" then
             task.spawn(onChange, {
-                enabled = state.enabled, weapon = state.weapon, count = state.count,
+                enabled = state.enabled, weapon = state.weapon,
+                count = state.count, mode = state.mode,
             })
         end
     end
@@ -103,8 +104,8 @@ local function createItachiUI(onChange, imageAsset)
     local function updateScale()
         local camera = workspace.CurrentCamera
         local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
-        scale.Scale = math.clamp(math.min(viewport.X / 650,
-            viewport.Y / 660), 0.48, 1)
+        scale.Scale = math.clamp(math.min(viewport.X / 700,
+            viewport.Y / 600), 0.48, 1)
         stage.Size = UDim2.fromScale(1 / scale.Scale, 1 / scale.Scale)
     end
     updateScale()
@@ -149,27 +150,27 @@ local function createItachiUI(onChange, imageAsset)
 
     local depth2 = make("Frame", stage, {
         Name = "Depth2", AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, 14, 0.55, 17),
-        Size = UDim2.fromOffset(560, 560),
+        Position = UDim2.new(0.5, 14, 0.53, 17),
+        Size = UDim2.fromOffset(600, 500),
         BackgroundColor3 = Color3.fromRGB(5, 3, 7),
         BackgroundTransparency = 0.16, BorderSizePixel = 0, ZIndex = 3,
     })
-    corner(depth2, 280)
+    corner(depth2, 26)
     local depth1 = make("Frame", stage, {
         Name = "Depth1", AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, 7, 0.55, 9),
-        Size = UDim2.fromOffset(560, 560),
+        Position = UDim2.new(0.5, 7, 0.53, 9),
+        Size = UDim2.fromOffset(600, 500),
         BackgroundColor3 = RED_DEEP, BorderSizePixel = 0, ZIndex = 4,
     })
-    corner(depth1, 280)
+    corner(depth1, 26)
     local panel = make("Frame", stage, {
         Name = "Panel", AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, 0, 0.55, 0),
-        Size = UDim2.fromOffset(560, 560),
+        Position = UDim2.new(0.5, 0, 0.53, 0),
+        Size = UDim2.fromOffset(600, 500),
         BackgroundColor3 = PANEL, BorderSizePixel = 0, ZIndex = 5,
         ClipsDescendants = true,
     })
-    corner(panel, 280)
+    corner(panel, 24)
     local rim = stroke(panel, RED, 2, 0.04)
     make("UIGradient", panel, {
         Color = ColorSequence.new({
@@ -190,18 +191,18 @@ local function createItachiUI(onChange, imageAsset)
 
     local art = make("ImageLabel", panel, {
         Name = "BackgroundArt", Position = UDim2.fromOffset(-8, -8),
-        Size = UDim2.fromOffset(576, 576), BackgroundTransparency = 1,
+        Size = UDim2.fromOffset(616, 516), BackgroundTransparency = 1,
         Image = imageAsset or "", ScaleType = Enum.ScaleType.Crop,
         ImageTransparency = imageAsset and imageAsset ~= "" and 0.22 or 1,
         ZIndex = 6,
     })
-    corner(art, 288)
+    corner(art, 26)
     local artTint = make("Frame", panel, {
-        Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(560, 560),
+        Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(600, 500),
         BackgroundColor3 = Color3.fromRGB(18, 5, 11),
         BackgroundTransparency = 0.58, BorderSizePixel = 0, ZIndex = 7,
     })
-    corner(artTint, 280)
+    corner(artTint, 24)
     make("UIGradient", artTint, {
         Color = ColorSequence.new(Color3.fromRGB(20, 5, 12),
             Color3.fromRGB(20, 5, 12)),
@@ -212,19 +213,19 @@ local function createItachiUI(onChange, imageAsset)
         }), Rotation = 0,
     })
     local interior = make("Frame", panel, {
-        Position = UDim2.fromOffset(79, 158), Size = UDim2.fromOffset(402, 310),
+        Position = UDim2.fromOffset(20, 98), Size = UDim2.fromOffset(560, 380),
         BackgroundColor3 = Color3.fromRGB(12, 8, 13),
         BackgroundTransparency = 0.22, BorderSizePixel = 0, ZIndex = 8,
         ClipsDescendants = true,
     })
-    corner(interior, 28)
+    corner(interior, 17)
     stroke(interior, Color3.fromRGB(138, 32, 48), 1, 0.3)
     make("UIGradient", interior, {
         Color = ColorSequence.new(Color3.fromRGB(28, 11, 17),
             Color3.fromRGB(11, 8, 13)), Rotation = 74,
     })
     local shine = make("Frame", interior, {
-        Position = UDim2.fromOffset(-135, -30), Size = UDim2.fromOffset(100, 390),
+        Position = UDim2.fromOffset(-135, -30), Size = UDim2.fromOffset(100, 450),
         BackgroundColor3 = RED_BRIGHT, BackgroundTransparency = 0.83,
         Rotation = 22, BorderSizePixel = 0, Visible = false, ZIndex = 9,
     })
@@ -237,19 +238,19 @@ local function createItachiUI(onChange, imageAsset)
     })
 
     local header = make("Frame", panel, {
-        Name = "DragHandle", Position = UDim2.fromOffset(102, 60),
-        Size = UDim2.fromOffset(357, 88),
+        Name = "DragHandle", Position = UDim2.fromOffset(12, 9),
+        Size = UDim2.fromOffset(570, 77),
         BackgroundTransparency = 1, ZIndex = 15, Active = true,
     })
     local emblem = make("Frame", panel, {
-        Position = UDim2.fromOffset(100, 72), Size = UDim2.fromOffset(60, 60),
+        Position = UDim2.fromOffset(22, 16), Size = UDim2.fromOffset(58, 58),
         BackgroundColor3 = Color3.fromRGB(65, 8, 20),
         BorderSizePixel = 0, ZIndex = 16, ClipsDescendants = true,
     })
-    corner(emblem, 30)
+    corner(emblem, 29)
     stroke(emblem, RED, 1.6)
     local emblemFallback = make("Frame", emblem, {
-        Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(50, 50),
+        Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(50, 50),
         BackgroundColor3 = Color3.fromRGB(191, 0, 12),
         BorderSizePixel = 0, ZIndex = 16,
     })
@@ -269,23 +270,23 @@ local function createItachiUI(onChange, imageAsset)
         corner(dot, 5)
     end
     local logoMain = make("ImageLabel", emblem, {
-        Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(52, 52),
+        Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(52, 52),
         BackgroundTransparency = 1, Image = "", ScaleType = Enum.ScaleType.Fit,
         ZIndex = 18,
     })
     corner(logoMain, 26)
-    local title = label(panel, "ITACHIHUB", UDim2.fromOffset(250, 34),
-        UDim2.fromOffset(168, 77), 27, WHITE, 16)
+    local title = label(panel, "ITACHIHUB", UDim2.fromOffset(300, 34),
+        UDim2.fromOffset(91, 16), 27, WHITE, 16)
     local subtitle = label(panel, "BLOX FRUITS", UDim2.fromOffset(195, 18),
-        UDim2.fromOffset(171, 109), 11, RED_BRIGHT, 16)
+        UDim2.fromOffset(94, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
-        Position = UDim2.fromOffset(431, 85), Size = UDim2.fromOffset(28, 28),
+        Position = UDim2.fromOffset(552, 25), Size = UDim2.fromOffset(28, 28),
         BackgroundColor3 = RED_DEEP, Text = "×", Font = Enum.Font.GothamBold,
         TextSize = 23, TextColor3 = WHITE, BorderSizePixel = 0, ZIndex = 17,
     })
-    corner(close, 14)
+    corner(close, 8)
     local headRule = make("Frame", panel, {
-        Position = UDim2.fromOffset(110, 145), Size = UDim2.fromOffset(340, 2),
+        Position = UDim2.fromOffset(20, 82), Size = UDim2.fromOffset(560, 2),
         BackgroundColor3 = RED, BorderSizePixel = 0, ZIndex = 15,
     })
     make("UIGradient", headRule, {
@@ -293,16 +294,73 @@ local function createItachiUI(onChange, imageAsset)
     })
 
     local famTab = make("TextButton", interior, {
-        Position = UDim2.fromOffset(14, 14), Size = UDim2.fromOffset(93, 30),
+        Position = UDim2.fromOffset(15, 13), Size = UDim2.fromOffset(100, 32),
         BackgroundColor3 = RED, Text = "FAM", Font = Enum.Font.GothamBlack,
         TextSize = 14, TextColor3 = WHITE, BorderSizePixel = 0, ZIndex = 12,
     })
     corner(famTab, 8)
     stroke(famTab, RED_BRIGHT, 1.2)
     label(interior, "AUTO FAM", UDim2.fromOffset(190, 31),
-        UDim2.fromOffset(126, 13), 18, WHITE, 12)
-    local subheading = label(interior, "CHỌN VŨ KHÍ", UDim2.fromOffset(160, 22),
-        UDim2.fromOffset(14, 54), 11, MUTED, 12)
+        UDim2.fromOffset(134, 13), 18, WHITE, 12)
+
+    local modeNames = {
+        level = "Farm Lv", bone = "Farm Bone", katakuri = "Farm Katakuri",
+    }
+    local modeSquare = make("TextButton", interior, {
+        Position = UDim2.fromOffset(15, 57), Size = UDim2.fromOffset(38, 38),
+        BackgroundColor3 = RED_DEEP, BorderSizePixel = 0,
+        Text = "▼", Font = Enum.Font.GothamBold, TextSize = 16,
+        TextColor3 = WHITE, AutoButtonColor = false, ZIndex = 23,
+    })
+    corner(modeSquare, 8)
+    stroke(modeSquare, RED, 1.5)
+    local modeCurrent = make("TextButton", interior, {
+        Position = UDim2.fromOffset(61, 58), Size = UDim2.fromOffset(235, 36),
+        BackgroundTransparency = 1, BorderSizePixel = 0,
+        Text = "FARM LV", Font = Enum.Font.GothamBold, TextSize = 15,
+        TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left,
+        AutoButtonColor = false, ZIndex = 23,
+    })
+    local modeMenu = make("Frame", interior, {
+        Position = UDim2.fromOffset(15, 98), Size = UDim2.fromOffset(210, 124),
+        BackgroundColor3 = Color3.fromRGB(29, 12, 18),
+        BorderSizePixel = 0, Visible = false, ZIndex = 29,
+    })
+    corner(modeMenu, 10)
+    stroke(modeMenu, RED, 1.2)
+    local modeEntries = {
+        { "level", "1  FARM LV" },
+        { "bone", "2  FARM BONE" },
+        { "katakuri", "3  FARM KATAKURI" },
+    }
+    for index, item in ipairs(modeEntries) do
+        local modeKey = item[1]
+        local option = make("TextButton", modeMenu, {
+            Position = UDim2.fromOffset(6, 5 + (index - 1) * 39),
+            Size = UDim2.fromOffset(198, 34),
+            BackgroundColor3 = Color3.fromRGB(52, 25, 34),
+            BorderSizePixel = 0, Text = item[2],
+            Font = Enum.Font.GothamBold, TextSize = 12,
+            TextColor3 = WHITE, AutoButtonColor = false, ZIndex = 30,
+        })
+        corner(option, 6)
+        bind(option.Activated, function()
+            state.mode = modeKey
+            modeCurrent.Text = string.upper(modeNames[state.mode])
+            modeMenu.Visible = false
+            modeSquare.Text = "▼"
+            notify()
+        end)
+    end
+    local function toggleModeMenu()
+        modeMenu.Visible = not modeMenu.Visible
+        modeSquare.Text = modeMenu.Visible and "▲" or "▼"
+    end
+    bind(modeSquare.Activated, toggleModeMenu)
+    bind(modeCurrent.Activated, toggleModeMenu)
+
+    label(interior, "CHỌN VŨ KHÍ", UDim2.fromOffset(160, 22),
+        UDim2.fromOffset(15, 105), 11, MUTED, 12)
 
     local weaponButtons = {}
     local function choiceButton(parent, text, position, size)
@@ -320,21 +378,21 @@ local function createItachiUI(onChange, imageAsset)
     local weaponKeys = { "Vo", "Kiem", "Sung", "Trai" }
     for i, key in ipairs(weaponKeys) do
         weaponButtons[key] = choiceButton(interior, weaponNames[key],
-            UDim2.fromOffset(14 + (i - 1) * 94, 78),
-            UDim2.fromOffset(88, 36))
+            UDim2.fromOffset(15 + (i - 1) * 135, 132),
+            UDim2.fromOffset(124, 36))
     end
 
     label(interior, "GOM QUÁI", UDim2.fromOffset(140, 24),
-        UDim2.fromOffset(14, 128), 11, MUTED, 12)
+        UDim2.fromOffset(15, 184), 11, MUTED, 12)
     local countButtons = {}
     for i = 1, 10 do
         countButtons[i] = choiceButton(interior, tostring(i),
-            UDim2.fromOffset(14 + (i - 1) * 37, 157),
-            UDim2.fromOffset(31, 37))
+            UDim2.fromOffset(15 + (i - 1) * 54, 211),
+            UDim2.fromOffset(43, 39))
     end
     local farm = make("TextButton", interior, {
-        Position = UDim2.fromOffset(14, 222),
-        Size = UDim2.fromOffset(374, 62),
+        Position = UDim2.fromOffset(15, 292),
+        Size = UDim2.fromOffset(530, 62),
         BackgroundColor3 = RED_DEEP, BorderSizePixel = 0,
         Text = "", AutoButtonColor = false, ZIndex = 12,
     })
@@ -345,7 +403,7 @@ local function createItachiUI(onChange, imageAsset)
     local farmDescription = label(farm, "Đang tắt", UDim2.fromOffset(190, 22),
         UDim2.fromOffset(160, 20), 11, MUTED, 14)
     local track = make("Frame", farm, {
-        Position = UDim2.fromOffset(315, 19), Size = UDim2.fromOffset(42, 24),
+        Position = UDim2.fromOffset(471, 19), Size = UDim2.fromOffset(42, 24),
         BackgroundColor3 = Color3.fromRGB(56, 43, 49),
         BorderSizePixel = 0, ZIndex = 14,
     })
@@ -405,6 +463,7 @@ local function createItachiUI(onChange, imageAsset)
     syncChoices()
 
     local revealButtons = { famTab }
+    table.insert(revealButtons, modeSquare)
     for _, key in ipairs(weaponKeys) do
         table.insert(revealButtons, weaponButtons[key])
     end
@@ -415,10 +474,10 @@ local function createItachiUI(onChange, imageAsset)
     local function makeRevealRing()
         local ring = make("Frame", stage, {
             AnchorPoint = Vector2.new(0.5, 0.5), Position = panel.Position,
-            Size = UDim2.fromOffset(460, 460), BackgroundTransparency = 1,
+            Size = UDim2.fromOffset(550, 450), BackgroundTransparency = 1,
             BorderSizePixel = 0, Visible = false, ZIndex = 4,
         })
-        corner(ring, 310)
+        corner(ring, 30)
         return ring, stroke(ring, RED_BRIGHT, 3, 1)
     end
     local revealRing1, revealStroke1 = makeRevealRing()
@@ -476,14 +535,14 @@ local function createItachiUI(onChange, imageAsset)
         depth2.Visible = visible
         launcher.Visible = not visible
         if visible then
-            panel.Size = UDim2.fromOffset(505, 505)
+            panel.Size = UDim2.fromOffset(545, 455)
             panel.BackgroundTransparency = 0.2
             interior.BackgroundTransparency = 0.55
             panel.Position = UDim2.new(lastPanelPosition.X.Scale,
                 lastPanelPosition.X.Offset, lastPanelPosition.Y.Scale,
                 lastPanelPosition.Y.Offset + 18)
             openingTween = tween(panel, 0.43, Enum.EasingStyle.Back,
-                { Position = lastPanelPosition, Size = UDim2.fromOffset(560, 560),
+                { Position = lastPanelPosition, Size = UDim2.fromOffset(600, 500),
                     BackgroundTransparency = 0 })
             tween(interior, 0.43, Enum.EasingStyle.Quad,
                 { BackgroundTransparency = 0.22 })
@@ -506,20 +565,20 @@ local function createItachiUI(onChange, imageAsset)
             shine.Position = UDim2.fromOffset(-135, -30)
             tween(shine, 0.72, Enum.EasingStyle.Quad,
                 { Position = UDim2.fromOffset(450, -30) })
-            revealRing1.Size = UDim2.fromOffset(470, 470)
+            revealRing1.Size = UDim2.fromOffset(550, 450)
             revealRing1.Visible = true
             revealStroke1.Transparency = 0.04
             tween(revealRing1, 0.62, Enum.EasingStyle.Quad,
-                { Size = UDim2.fromOffset(645, 645) })
+                { Size = UDim2.fromOffset(680, 580) })
             tween(revealStroke1, 0.62, Enum.EasingStyle.Quad,
                 { Transparency = 1 })
             task.delay(0.12, function()
                 if openEpoch ~= epoch then return end
-                revealRing2.Size = UDim2.fromOffset(485, 485)
+                revealRing2.Size = UDim2.fromOffset(565, 465)
                 revealRing2.Visible = true
                 revealStroke2.Transparency = 0.18
                 tween(revealRing2, 0.62, Enum.EasingStyle.Quad,
-                    { Size = UDim2.fromOffset(630, 630) })
+                    { Size = UDim2.fromOffset(660, 560) })
                 tween(revealStroke2, 0.62, Enum.EasingStyle.Quad,
                     { Transparency = 1 })
             end)
@@ -533,6 +592,8 @@ local function createItachiUI(onChange, imageAsset)
             revealRing1.Visible = false
             revealRing2.Visible = false
             shine.Visible = false
+            modeMenu.Visible = false
+            modeSquare.Text = "▼"
         end
     end
     bind(close.Activated, function() showMenu(false) end)
@@ -648,7 +709,8 @@ local function createItachiUI(onChange, imageAsset)
             logoLauncher.Image = available and asset or ""
         end,
         getState = function()
-            return { enabled = state.enabled, weapon = state.weapon, count = state.count }
+            return { enabled = state.enabled, weapon = state.weapon,
+                count = state.count, mode = state.mode }
         end,
         setEnabled = function(_, value)
             state.enabled = value == true
@@ -736,10 +798,10 @@ local quests = {
     {1450,"Water Fighter","ForgottenQuest",2,{-3054,236,-10143},{-3263,299,-10552}},
     {1500,"Pirate Millionaire","PiratePortQuest",1,{-290,43,5582},{81,44,5725}},
     {1525,"Pistol Billionaire","PiratePortQuest",2,{-290,43,5582},{-187,86,6014}},
-    {1575,"Dragon Crew Warrior","AmazonQuest",1,{5833,52,-1102},{6302,105,-1083}},
-    {1600,"Dragon Crew Archer","AmazonQuest",2,{5833,52,-1102},{6831,483,515}},
-    {1625,"Female Islander","AmazonQuest2",1,{5449,602,751},{5793,848,1084}},
-    {1650,"Giant Islander","AmazonQuest2",2,{5449,602,751},{5035,665,-124}},
+    {1575,"Dragon Crew Warrior","DragonCrewQuest",1,{6739,128,-713},{7015,196,-1024}},
+    {1600,"Dragon Crew Archer","DragonCrewQuest",2,{6739,128,-713},{6818,484,513}},
+    {1625,"Hydra Enforcer","VenomCrewQuest",1,{5214,1004,759},{4704,1043,680}},
+    {1650,"Venomous Assailant","VenomCrewQuest",2,{5214,1004,759},{4731,1090,1078}},
     {1700,"Marine Commodore","MarineTreeIsland",1,{2181,28,-6742},{2490,190,-7160}},
     {1725,"Marine Rear Admiral","MarineTreeIsland",2,{2181,28,-6742},{3951,227,-6912}},
     {1775,"Fishman Raider","DeepForestIsland3",1,{-10582,331,-8761},{-10408,332,-8369}},
@@ -777,9 +839,9 @@ end
 local realmSeaCache, realmLastCheck = nil, -math.huge
 local function seaFromWorld(level, root, data)
     local place = game.PlaceId
-    if place == 2753915549 then return 1 end
-    if place == 4442272183 then return 2 end
-    if place == 7449423635 then return 3 end
+    if place == 2753915549 or place == 85211729168715 then return 1 end
+    if place == 4442272183 or place == 79091703265657 then return 2 end
+    if place == 7449423635 or place == 100117331123089 then return 3 end
 
     if realmSeaCache then return realmSeaCache end
     if os.clock() - realmLastCheck >= 3 then
@@ -844,8 +906,8 @@ local function seaFromWorld(level, root, data)
             if string.find(name, "Dragon Crew", 1, true) or
                string.find(name, "Pirate Millionaire", 1, true) or
                string.find(name, "Pistol Billionaire", 1, true) or
-               string.find(name, "Female Islander", 1, true) or
-               string.find(name, "Giant Islander", 1, true) or
+               string.find(name, "Hydra Enforcer", 1, true) or
+               string.find(name, "Venomous Assailant", 1, true) or
                string.find(name, "Marine Commodore", 1, true) or
                string.find(name, "Fishman Raider", 1, true) then
                 return 3
@@ -945,12 +1007,74 @@ local function selectedTool(category, character)
     return nil
 end
 
-local function questVisible()
+local function questState(mobName)
     local gui = player:FindFirstChildOfClass("PlayerGui")
     local main = gui and gui:FindFirstChild("Main")
-    local quest = main and main:FindFirstChild("Quest")
-    if quest and quest:IsA("GuiObject") then return quest.Visible end
-    return false
+    local quest = main and main:FindFirstChild("Quest", true)
+    if not (quest and quest:IsA("GuiObject") and quest.Visible) then return "none" end
+    local wanted = string.lower(mobName or "")
+    local foundTitle = false
+    for _, child in ipairs(quest:GetDescendants()) do
+        if (child:IsA("TextLabel") or child:IsA("TextButton")) and child.Visible then
+            local value = string.lower(child.Text)
+            if wanted ~= "" and string.find(value, wanted, 1, true) then return "match" end
+            if string.find(string.lower(child.Name), "title", 1, true) and value ~= "" then
+                foundTitle = true
+            end
+        end
+    end
+    return foundTitle and "other" or "unknown"
+end
+
+local function liveBoss(name)
+    local enemies = enemyFolder()
+    if not enemies then return nil end
+    for _, enemy in ipairs(enemies:GetChildren()) do
+        if aliveEnemy(enemy, name) then return enemy end
+    end
+    return nil
+end
+
+local function cakeMirrorOpen()
+    local map = workspace:FindFirstChild("Map")
+    local loaf = map and map:FindFirstChild("CakeLoaf")
+    local mirror = loaf and loaf:FindFirstChild("BigMirror")
+    local portal = mirror and mirror:FindFirstChild("Other")
+    return portal and portal:IsA("BasePart") and portal.Transparency < 0.5 or false
+end
+
+local boneMobs = {
+    {"Reborn Skeleton", {-8761,165,6161}},
+    {"Living Zombie", {-10144,139,6243}},
+    {"Demonic Soul", {-9506,176,6172}},
+    {"Posessed Mummy", {-9582,6,6188}},
+}
+local cakeMobs = {
+    {"Cookie Crafter", {-2322,38,-12151}},
+    {"Cake Guard", {-1418,38,-12256}},
+    {"Baking Staff", {-1837,78,-12897}},
+    {"Head Baker", {-2203,71,-12903}},
+}
+
+local function modeEnemy(mobs, origin)
+    local bestData, bestTarget, bestDistance = nil, nil, math.huge
+    for _, entry in ipairs(mobs) do
+        local spawn = point(entry[2])
+        local target = chooseEnemy(entry[1], origin, spawn)
+        if target then
+            local part = target:FindFirstChild("HumanoidRootPart") or target.PrimaryPart
+            if part then
+                local distance = (part.Position - origin).Magnitude
+                if distance < bestDistance then
+                    bestData, bestTarget, bestDistance =
+                        {0, entry[1], nil, nil, nil, entry[2]}, target, distance
+                end
+            end
+        end
+    end
+    if bestTarget then return bestData, bestTarget end
+    local first = mobs[1]
+    return {0, first[1], nil, nil, nil, first[2]}, nil
 end
 
 return function(onStatus)
@@ -958,8 +1082,9 @@ return function(onStatus)
     local enabled, generation, activeTween = false, 0, nil
     local hoverVelocity, noclipConnection, highlight = nil, nil, nil
     local originalCollision = {}
-    local lastStatus = nil
-    local weapon, groupCount = "Võ", 1
+    local lastStatus, confirmedQuest = nil, nil
+    local weapon, groupCount, farmMode = "Võ", 1, "level"
+    local lastCakeCheck, cakePortalOpen = -math.huge, false
 
     local function status(message)
         if message ~= lastStatus then
@@ -970,6 +1095,19 @@ return function(onStatus)
 
     local function live(token)
         return enabled and generation == token
+    end
+
+    local function hasQuest(data)
+        local state = questState(data[2])
+        if state == "match" then return true end
+        if state == "none" then
+            confirmedQuest = nil
+            return false
+        end
+        -- Roblox may localize the quest title while keeping the enemy model
+        -- name in English. Only trust a localized title after this worker has
+        -- seen the UI disappear and reappear following StartQuest.
+        return confirmedQuest == data[3] .. ":" .. tostring(data[4])
     end
 
     local function getCharacter()
@@ -1076,8 +1214,22 @@ return function(onStatus)
             end
         end
         local horizontal = Vector3.new(destination.X, 0, destination.Z) - Vector3.new(root.Position.X, 0, root.Position.Z)
-        local cruise = math.max(45, root.Position.Y + 18, destination.Y + 25)
-        -- Climb before crossing water; never tween straight through the sea.
+        local cruise = math.max(65, root.Position.Y + 90, destination.Y + 110)
+        -- Check the crossing at altitude. Hydra Island's new quest NPC is on
+        -- the other side of a cliff, so a straight line at ground height traps
+        -- the character inside the terrain even with local noclip enabled.
+        if horizontal.Magnitude > 70 then
+            local params = RaycastParams.new()
+            params.FilterType = Enum.RaycastFilterType.Exclude
+            params.FilterDescendantsInstances = player.Character and {player.Character} or {}
+            for _ = 1, 5 do
+                local start = Vector3.new(root.Position.X, cruise, root.Position.Z)
+                local hit = workspace:Raycast(start, horizontal, params)
+                if not hit then break end
+                cruise += 125
+            end
+        end
+        -- Climb before crossing an island or water, then descend at the target.
         if horizontal.Magnitude > 70 then
             if not tweenTo(token, root, Vector3.new(root.Position.X, cruise, root.Position.Z), label) then return false end
             if not tweenTo(token, root, Vector3.new(destination.X, cruise, destination.Z), label) then return false end
@@ -1123,22 +1275,76 @@ return function(onStatus)
         return collected
     end
 
+    local function questNpcPosition(data)
+        local guess = point(data[5])
+        local expected = ({DragonCrewQuest = "Dragon Crew Quest Giver",
+            VenomCrewQuest = "Hydra Town Quest Giver"})[data[3]]
+        if not expected then return guess end
+        local npcs = workspace:FindFirstChild("NPCs")
+        if not npcs then return guess end
+        for _, npc in ipairs(npcs:GetChildren()) do
+            if string.find(string.lower(npc.Name), string.lower(expected), 1, true) then
+                local part = npc:FindFirstChild("HumanoidRootPart") or npc.PrimaryPart
+                    or npc:FindFirstChild("Head")
+                if part and (part.Position - guess).Magnitude < 550 then
+                    return part.Position
+                end
+            end
+        end
+        return guess
+    end
+
     local function acceptQuest(token, root, data)
-        if questVisible() then return true end
-        local questPos = point(data[5])
-        if not flyTo(token, root, questPos + Vector3.new(0, 3, 0), "Đang bay đến NPC nhận nhiệm vụ") then return false end
+        local state = questState(data[2])
+        if state == "match" then return true end
         local remoteFolder = ReplicatedStorage:FindFirstChild("Remotes")
         local comm = remoteFolder and remoteFolder:FindFirstChild("CommF_")
         if not comm then status("Không tìm thấy điều khiển nhiệm vụ trong game"); return false end
-        status("Đang nhận nhiệm vụ: " .. data[2])
-        local ok = pcall(function() comm:InvokeServer("StartQuest", data[3], data[4]) end)
-        if not ok then status("Game không nhận lệnh nhiệm vụ"); return false end
-        for _ = 1, 12 do
-            if not live(token) then return false end
-            if questVisible() then return true end
-            task.wait(0.25)
+        if state ~= "none" then
+            status("Đang bỏ nhiệm vụ cũ để nhận " .. data[2])
+            local abandoned = pcall(function() comm:InvokeServer("AbandonQuest") end)
+            if not abandoned then status("Không thể bỏ nhiệm vụ cũ"); return false end
+            for _ = 1, 10 do
+                if not live(token) then return false end
+                if questState(data[2]) == "none" then break end
+                task.wait(0.2)
+            end
+            if questState(data[2]) ~= "none" then
+                status("Nhiệm vụ cũ chưa đóng; đang thử lại")
+                return false
+            end
         end
-        status("Đã gửi yêu cầu; chờ game xác nhận nhiệm vụ")
+        confirmedQuest = nil
+        local questPos = questNpcPosition(data)
+        local approach = questPos + Vector3.new(0, 3, 0)
+        if (root.Position - approach).Magnitude > 12 and not
+            flyTo(token, root, approach, "Đang bay đến NPC nhiệm vụ: " .. data[2]) then
+            return false
+        end
+        for attempt = 1, 2 do
+            if not live(token) then return false end
+            -- The server checks proximity. Do not claim the quest was accepted
+            -- based on InvokeServer returning successfully: only the quest UI
+            -- confirms it.
+            status("Đang nhận nhiệm vụ: " .. data[2])
+            local ok = pcall(function() comm:InvokeServer("StartQuest", data[3], data[4]) end)
+            if not ok then status("Game không nhận lệnh nhiệm vụ"); return false end
+            for _ = 1, 14 do
+                if not live(token) then return false end
+                state = questState(data[2])
+                if state ~= "none" then
+                    confirmedQuest = data[3] .. ":" .. tostring(data[4])
+                    return true
+                end
+                task.wait(0.2)
+            end
+            if attempt == 1 then
+                questPos = questNpcPosition(data)
+                local alternate = questPos + Vector3.new(3, 2, 3)
+                if not flyTo(token, root, alternate, "Đang chỉnh vị trí nhận nhiệm vụ") then break end
+            end
+        end
+        status("Chưa nhận được nhiệm vụ " .. data[2] .. "; đang thử lại")
         return false
     end
 
@@ -1201,44 +1407,143 @@ return function(onStatus)
         end
     end
 
+    local function runSpecial(token, root)
+        local level = player:FindFirstChild("Data")
+        level = level and level:FindFirstChild("Level")
+        local hint = farmMode == "bone"
+            and {0,"Reborn Skeleton",nil,nil,{-9479,141,5566},{-8761,165,6161}}
+            or {0,"Cookie Crafter",nil,nil,{-2021,38,-12029},{-2322,38,-12151}}
+        local sea = seaFromWorld(level and level.Value or 1500, root, hint)
+        if sea ~= 3 then
+            status(sea and "Farm Bone/Katakuri chỉ chạy ở Biển 3" or
+                "Đang xác định Biển 3 trước khi farm")
+            task.wait(1)
+            return
+        end
+
+        if farmMode == "bone" then
+            local data, target = modeEnemy(boneMobs, root.Position)
+            if target then
+                attackTarget(token, data, target)
+            else
+                flyTo(token, root, point(data[6]) + Vector3.new(0, 25, 0),
+                    "Đang tìm quái ở Lâu Đài Ma")
+                task.wait(1)
+            end
+            return
+        end
+
+        local boss = liveBoss("Cake Prince")
+        if not boss and os.clock() - lastCakeCheck >= 8 then
+            lastCakeCheck = os.clock()
+            local remoteFolder = ReplicatedStorage:FindFirstChild("Remotes")
+            local comm = remoteFolder and remoteFolder:FindFirstChild("CommF_")
+            if comm then
+                local ok, result = pcall(function()
+                    return comm:InvokeServer("CakePrinceSpawner", true)
+                end)
+                if ok then
+                    local message = string.lower(tostring(result))
+                    if string.find(message, "open the portal now", 1, true) then
+                        local opened = pcall(function() comm:InvokeServer("CakePrinceSpawner") end)
+                        cakePortalOpen = opened
+                    elseif string.find(message, "portal is open", 1, true) then
+                        cakePortalOpen = true
+                    else
+                        cakePortalOpen = false
+                    end
+                end
+            end
+        end
+        if not boss then
+            cakePortalOpen = cakePortalOpen or cakeMirrorOpen()
+            boss = liveBoss("Cake Prince")
+        end
+        if boss then
+            local bossRoot = boss:FindFirstChild("HumanoidRootPart") or boss.PrimaryPart
+            if bossRoot and bossRoot.Position.Y > 2000 and root.Position.Y < 2000 then
+                flyTo(token, root, Vector3.new(-2168, 84, -12397),
+                    "Đang vào cổng Katakuri")
+                task.wait(1)
+            else
+                status("Đã thấy Katakuri; đang bay tới boss")
+                attackTarget(token, {0,"Cake Prince",nil,nil,nil,{-2103,70,-12165}}, boss)
+            end
+        elseif cakePortalOpen then
+            local portal = Vector3.new(-2151.82, 149.32, -12404.9)
+            if (root.Position - portal).Magnitude > 10 then
+                flyTo(token, root, portal, "Cổng Katakuri đã mở; đang tới cổng")
+            else
+                status("Đang chờ Katakuri xuất hiện sau cổng")
+            end
+            task.wait(1)
+        else
+            local data, target = modeEnemy(cakeMobs, root.Position)
+            if target then
+                status("Đang hạ quái bánh để mở cổng Katakuri")
+                attackTarget(token, data, target)
+            else
+                flyTo(token, root, point(data[6]) + Vector3.new(0, 25, 0),
+                    "Đang tìm quái bánh để mở cổng Katakuri")
+                task.wait(1)
+            end
+        end
+    end
+
     local function run(token)
+        local questFailures = 0
         while live(token) do
-            local character, hum, root = getCharacter()
+            local character, _, root = getCharacter()
             if not character then
                 cleanupMotion()
                 status("Đang chờ nhân vật hồi sinh")
                 task.wait(0.5)
             else
                 styleCharacter(character, root)
-                local dataFolder = player:FindFirstChild("Data")
-                local levelValue = dataFolder and dataFolder:FindFirstChild("Level")
-                local data, reason
-                if levelValue then
-                    data, reason = questForLevel(levelValue.Value, root)
+                if farmMode ~= "level" then
+                    runSpecial(token, root)
                 else
-                    reason = "unknown"
-                end
-                if not data and reason == "unknown" then
-                    status("Đang xác định biển và đảo nhiệm vụ; chưa bay khi thiếu dữ liệu")
-                    task.wait(1)
-                elseif not data then
-                    enabled = false
-                    generation += 1
-                    cleanupMotion()
-                    status(reason == "wrong_sea" and
-                        "Cấp hiện tại không khớp biển đang chơi" or
-                        "Chưa hỗ trợ tuyến nhiệm vụ ở cấp này")
-                    break
-                elseif not questVisible() and not acceptQuest(token, root, data) then
-                    task.wait(1)
-                else
-                    local spawn = point(data[6])
-                    local target = chooseEnemy(data[2], root.Position, spawn)
-                    if not target then
-                        flyTo(token, root, spawn + Vector3.new(0, 25, 0), "Đang tìm " .. data[2])
+                    local dataFolder = player:FindFirstChild("Data")
+                    local levelValue = dataFolder and dataFolder:FindFirstChild("Level")
+                    local data, reason
+                    if levelValue then
+                        data, reason = questForLevel(levelValue.Value, root)
+                    else
+                        reason = "unknown"
+                    end
+                    if not data and reason == "unknown" then
+                        status("Đang xác định biển và đảo nhiệm vụ; chưa bay khi thiếu dữ liệu")
+                        task.wait(1)
+                    elseif not data then
+                        enabled = false
+                        generation += 1
+                        cleanupMotion()
+                        status(reason == "wrong_sea" and
+                            "Cấp hiện tại không khớp biển đang chơi" or
+                            "Chưa hỗ trợ tuyến nhiệm vụ ở cấp này")
+                        break
+                    elseif not hasQuest(data) and
+                        not acceptQuest(token, root, data) then
+                        questFailures += 1
+                        if questFailures >= 3 and live(token) then
+                            enabled = false
+                            generation += 1
+                            cleanupMotion()
+                            status("Không thể nhận nhiệm vụ " .. data[2] ..
+                                "; đã dừng để tránh bay lặp")
+                            break
+                        end
                         task.wait(1)
                     else
-                        attackTarget(token, data, target)
+                        questFailures = 0
+                        local spawn = point(data[6])
+                        local target = chooseEnemy(data[2], root.Position, spawn)
+                        if not target then
+                            flyTo(token, root, spawn + Vector3.new(0, 25, 0), "Đang tìm " .. data[2])
+                            task.wait(1)
+                        else
+                            attackTarget(token, data, target)
+                        end
                     end
                 end
             end
@@ -1246,12 +1551,17 @@ return function(onStatus)
         if generation == token then cleanupMotion() end
     end
 
-    function controller:setConfig(on, category, count)
+    function controller:setConfig(on, category, count, mode)
+        local oldWeapon, oldMode = weapon, farmMode
         weapon = category or weapon
         groupCount = math.clamp(math.floor(tonumber(count) or groupCount), 1, 10)
+        if mode == "level" or mode == "bone" or mode == "katakuri" then
+            farmMode = mode
+        end
         if not on then
             enabled = false
             generation += 1
+            confirmedQuest = nil
             cleanupMotion()
             status("Auto fam đã tắt")
             return
@@ -1260,14 +1570,39 @@ return function(onStatus)
         local levelValue = dataFolder and dataFolder:FindFirstChild("Level")
         local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
         local _, reason
-        if levelValue then _, reason = questForLevel(levelValue.Value, root) end
+        if farmMode == "level" and levelValue then
+            _, reason = questForLevel(levelValue.Value, root)
+        elseif farmMode ~= "level" then
+            local hint = farmMode == "bone"
+                and {0,"Reborn Skeleton",nil,nil,{-9479,141,5566},{-8761,165,6161}}
+                or {0,"Cookie Crafter",nil,nil,{-2021,38,-12029},{-2322,38,-12151}}
+            local sea = seaFromWorld(levelValue and levelValue.Value or 1500, root, hint)
+            if sea and sea ~= 3 then reason = "wrong_sea" end
+        end
         if reason == "unsupported" or reason == "wrong_sea" then
+            weapon, farmMode = oldWeapon, oldMode
+            if enabled then
+                enabled = false
+                generation += 1
+                confirmedQuest = nil
+                cleanupMotion()
+            end
             status(reason == "wrong_sea" and
-                "Cấp hiện tại không khớp biển đang chơi" or
+                (mode == "level" and "Cấp hiện tại không khớp biển đang chơi" or
+                    "Farm Bone/Katakuri chỉ chạy ở Biển 3") or
                 "Chưa hỗ trợ tuyến nhiệm vụ ở cấp này")
             return false
         end
-        if enabled then return true end
+        if enabled and oldWeapon == weapon and oldMode == farmMode then return true end
+        if enabled then
+            generation += 1
+            cleanupMotion()
+        end
+        if oldMode ~= farmMode then
+            confirmedQuest = nil
+            cakePortalOpen = false
+            lastCakeCheck = -math.huge
+        end
         enabled = true
         generation += 1
         local token = generation
@@ -1307,10 +1642,12 @@ end
 local function applyState(state)
     pendingState = state
     if not farmController then return end
-    local accepted = farmController:setConfig(state.enabled, state.weapon, state.count)
+    local accepted = farmController:setConfig(state.enabled, state.weapon,
+        state.count, state.mode or "level")
     if state.enabled and accepted == false and menu then
         menu:setEnabled(false)
-        pendingState = { enabled = false, weapon = state.weapon, count = state.count }
+        pendingState = { enabled = false, weapon = state.weapon,
+            count = state.count, mode = state.mode or "level" }
     end
 end
 
