@@ -1095,8 +1095,9 @@ end
 return function(onStatus)
     local controller = {}
     local enabled, generation, activeTween = false, 0, nil
-    local hoverVelocity, noclipConnection, highlight = nil, nil, nil
+    local hoverVelocity, noclipConnection, poseConnection, highlight = nil, nil, nil, nil
     local originalCollision = {}
+    local poseCharacter, poseJoints, visualAttack = nil, {}, false
     local lastStatus, confirmedQuest = nil, nil
     local weapon, groupCount, farmMode = "Võ", 1, "level"
     local lastCakeCheck, cakePortalOpen = -math.huge, false
@@ -1136,6 +1137,8 @@ return function(onStatus)
     local function cleanupMotion()
         if activeTween then activeTween:Cancel(); activeTween = nil end
         if noclipConnection then noclipConnection:Disconnect(); noclipConnection = nil end
+        if poseConnection then poseConnection:Disconnect(); poseConnection = nil end
+        poseCharacter, poseJoints, visualAttack = nil, {}, false
         if hoverVelocity then hoverVelocity:Destroy(); hoverVelocity = nil end
         if highlight then highlight:Destroy(); highlight = nil end
         for part, previous in pairs(originalCollision) do
@@ -1175,6 +1178,30 @@ return function(onStatus)
                             obj.CanCollide = false
                         end
                     end
+                end
+            end)
+        end
+        if not poseConnection then
+            poseConnection = RunService.PreSimulation:Connect(function()
+                if not enabled or not visualAttack then return end
+                local current = player.Character
+                if current ~= poseCharacter then
+                    poseCharacter, poseJoints = current, {}
+                    if current then
+                        for _, joint in ipairs(current:GetDescendants()) do
+                            if joint:IsA("Motor6D") then
+                                local name = string.lower(joint.Name)
+                                if string.find(name, "shoulder", 1, true) or
+                                   string.find(name, "elbow", 1, true) or
+                                   string.find(name, "wrist", 1, true) then
+                                    table.insert(poseJoints, joint)
+                                end
+                            end
+                        end
+                    end
+                end
+                for _, joint in ipairs(poseJoints) do
+                    if joint.Parent then joint.Transform = CFrame.identity end
                 end
             end)
         end
@@ -1374,6 +1401,7 @@ return function(onStatus)
         -- an Archer lets it shoot us while our Electric M1 cannot connect.
         local hoverOffset = 5.5
         local previousPlayerHealth = nil
+        visualAttack = true
         while live(token) do
             local character, hum, root = getCharacter()
             targetHum, targetRoot = aliveEnemy(target, data[2])
@@ -1416,7 +1444,7 @@ return function(onStatus)
                             0, true, game, 0)
                     end)
                     pcall(function() VirtualUser:Button1Down(aim, camera.CFrame) end)
-                    task.wait(0.05)
+                    task.wait(0.04)
                     if vimDown then
                         pcall(function()
                             VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
@@ -1437,8 +1465,9 @@ return function(onStatus)
             elseif os.clock() - lastProgress > 5 then
                 status("Chưa ghi nhận sát thương lên " .. data[2] .. "; kiểm tra vũ khí")
             end
-            task.wait(0.16)
+            task.wait(0.09)
         end
+        visualAttack = false
     end
 
     local function runSpecial(token, root)
