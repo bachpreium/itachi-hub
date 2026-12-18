@@ -1009,10 +1009,24 @@ end
 
 local function questState(mobName)
     local gui = player:FindFirstChildOfClass("PlayerGui")
-    local main = gui and gui:FindFirstChild("Main")
+    if not gui then return "none" end
+    local wanted = string.lower(mobName or "")
+    -- The live objective may be outside Main.Quest or Main altogether.
+    -- Match the visible progress text instead of a single frame's Visible flag.
+    if wanted ~= "" then
+        for _, child in ipairs(gui:GetDescendants()) do
+            if (child:IsA("TextLabel") or child:IsA("TextButton")) and child.Visible then
+                local value = string.lower(child.Text)
+                if string.find(value, wanted, 1, true) and
+                    string.find(value, "%d+%s*/%s*%d+") then
+                    return "match"
+                end
+            end
+        end
+    end
+    local main = gui:FindFirstChild("Main")
     local quest = main and main:FindFirstChild("Quest", true)
     if not (quest and quest:IsA("GuiObject") and quest.Visible) then return "none" end
-    local wanted = string.lower(mobName or "")
     local foundTitle = false
     for _, child in ipairs(quest:GetDescendants()) do
         if (child:IsA("TextLabel") or child:IsA("TextButton")) and child.Visible then
