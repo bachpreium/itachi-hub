@@ -739,6 +739,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local VirtualUser = game:GetService("VirtualUser")
+local VirtualInputManager = game:GetService("VirtualInputManager")
 
 local player = Players.LocalPlayer
 local function enemyFolder()
@@ -1182,7 +1183,7 @@ return function(onStatus)
     local function tweenTo(token, root, destination, label)
         if not live(token) or not root.Parent then return false end
         local distance = (root.Position - destination).Magnitude
-        if distance < 5 then return true end
+        if distance < 3 then return true end
         status(label)
         local tween = TweenService:Create(root, TweenInfo.new(math.max(distance / 125, 0.12), Enum.EasingStyle.Linear), {
             CFrame = CFrame.new(destination),
@@ -1369,7 +1370,9 @@ return function(onStatus)
         local lastHealth = startHealth
         local lastProgress = os.clock()
         local lastGroup = 0
-        local hoverOffset = 12
+        -- Melee hits are validated at short range; hovering 12 studs above
+        -- an Archer lets it shoot us while our Electric M1 cannot connect.
+        local hoverOffset = 5.5
         local previousPlayerHealth = nil
         while live(token) do
             local character, hum, root = getCharacter()
@@ -1377,43 +1380,60 @@ return function(onStatus)
             if not character or not targetHum then break end
             styleCharacter(character, root)
             if previousPlayerHealth and hum.Health < previousPlayerHealth - 0.5 then
-                hoverOffset = math.min(15, hoverOffset + 2.5)
+                hoverOffset = math.min(8, hoverOffset + 1)
                 status("Quái đánh trúng; đang nâng độ cao bay")
             end
             previousPlayerHealth = hum.Health
-            local goal = targetRoot.Position + Vector3.new(0, hoverOffset, 0)
-            if (root.Position - goal).Magnitude > 8 then
+            local goal = targetRoot.Position - targetRoot.CFrame.LookVector * 2 +
+                Vector3.new(0, hoverOffset, 0)
+            if (root.Position - goal).Magnitude > 4 then
                 if not flyTo(token, root, goal, "Đang bay tới " .. data[2]) then break end
             end
             local tool = equip(character, hum)
-            if tool then
+            if tool and (root.Position - targetRoot.Position).Magnitude < 9 then
                 if os.clock() - lastGroup >= 0.65 then
                     local amount = gather(target, groupCount)
                     status("Đang gom " .. tostring(amount) .. " quái: " .. data[2])
                     lastGroup = os.clock()
                 end
-                pcall(function() tool:Activate() end)
-                -- This uses the game's equipped tool and input path. No health values
-                -- are written locally, since that would display fake damage only.
                 pcall(function()
-                    local camera = workspace.CurrentCamera
-                    if camera then
-                        local screen, visible = camera:WorldToViewportPoint(targetRoot.Position)
-                        local aim = visible and Vector2.new(screen.X, screen.Y)
-                            or camera.ViewportSize * 0.5
-                        VirtualUser:Button1Down(aim, camera.CFrame)
-                        VirtualUser:Button1Up(aim, camera.CFrame)
+                    local facing = Vector3.new(targetRoot.Position.X,
+                        root.Position.Y, targetRoot.Position.Z)
+                    if (facing - root.Position).Magnitude > 0.1 then
+                        root.CFrame = CFrame.lookAt(root.Position, facing)
                     end
+                    tool:Activate()
                 end)
+                -- Send a real press and release across frames. Instant down/up
+                -- in one frame was ignored by the game's combat controller.
+                local camera = workspace.CurrentCamera
+                if camera then
+                    local screen, visible = camera:WorldToViewportPoint(targetRoot.Position)
+                    local aim = visible and Vector2.new(screen.X, screen.Y)
+                        or camera.ViewportSize * 0.5
+                    local vimDown = pcall(function()
+                        VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
+                            0, true, game, 0)
+                    end)
+                    pcall(function() VirtualUser:Button1Down(aim, camera.CFrame) end)
+                    task.wait(0.05)
+                    if vimDown then
+                        pcall(function()
+                            VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
+                                0, false, game, 0)
+                        end)
+                    end
+                    pcall(function() VirtualUser:Button1Up(aim, camera.CFrame) end)
+                end
             end
             if targetHum.Health < lastHealth then
                 lastHealth = targetHum.Health
                 lastProgress = os.clock()
                 status("Đang đánh " .. data[2] .. " (" .. math.floor(targetHum.Health) .. " máu)")
-            elseif os.clock() - lastProgress > 4 and hoverOffset > 8.5 then
-                hoverOffset = math.max(8.5, hoverOffset - 1.5)
+            elseif os.clock() - lastProgress > 3 and hoverOffset > 3.5 then
+                hoverOffset = math.max(3.5, hoverOffset - 1)
                 lastProgress = os.clock()
-                status("Chưa có sát thương; đang chỉnh tầm đánh an toàn")
+                status("Chưa có sát thương; đang vào sát tầm đánh")
             elseif os.clock() - lastProgress > 5 then
                 status("Chưa ghi nhận sát thương lên " .. data[2] .. "; kiểm tra vũ khí")
             end
