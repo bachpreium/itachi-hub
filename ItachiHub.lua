@@ -1292,26 +1292,44 @@ return function(onStatus)
     local function gather(target, maxCount)
         local enemies = enemyFolder()
         if not enemies then return 0 end
-        local targetHum, targetRoot = aliveEnemy(target, target.Name:match("^(.-)%s*%[") or target.Name)
+        local mobName = target.Name:match("^(.-)%s*%[") or target.Name
+        local targetHum, targetRoot = aliveEnemy(target, mobName)
         if not targetHum then return 0 end
-        local collected = 1
+        if type(sethiddenproperty) == "function" then
+            pcall(sethiddenproperty, player, "SimulationRadius", 500)
+        end
+        local nearby = {}
         for _, enemy in ipairs(enemies:GetChildren()) do
-            if collected >= maxCount then break end
-            if enemy ~= target and string.find(enemy.Name, target.Name:match("^(.-)%s*%[") or target.Name, 1, true) then
-                local hum, root = aliveEnemy(enemy, target.Name:match("^(.-)%s*%[") or target.Name)
-                if hum and (root.Position - targetRoot.Position).Magnitude < 105 then
-                    local own = false
-                    if type(isnetworkowner) == "function" then
-                        local ok, result = pcall(isnetworkowner, root)
-                        own = ok and result
-                    end
-                    if own then
-                        local angle = collected * 2.39996
-                        local offset = Vector3.new(math.cos(angle) * 2.5, 0, math.sin(angle) * 2.5)
-                        pcall(function() root.CFrame = CFrame.new(targetRoot.Position + offset) end)
-                        collected += 1
+            if enemy ~= target then
+                local hum, root = aliveEnemy(enemy, mobName)
+                if hum then
+                    local distance = (root.Position - targetRoot.Position).Magnitude
+                    if distance < 160 then
+                        table.insert(nearby, {root = root, distance = distance})
                     end
                 end
+            end
+        end
+        table.sort(nearby, function(a, b) return a.distance < b.distance end)
+        local collected = 1
+        for _, item in ipairs(nearby) do
+            if collected >= maxCount then break end
+            local root = item.root
+            local own = true
+            if type(isnetworkowner) == "function" then
+                local ok, result = pcall(isnetworkowner, root)
+                own = ok and result
+            end
+            if own then
+                local angle = collected * 2.39996
+                local offset = Vector3.new(math.cos(angle) * 2.5, 0,
+                    math.sin(angle) * 2.5)
+                local moved = pcall(function()
+                    root.CFrame = CFrame.new(targetRoot.Position + offset)
+                    root.AssemblyLinearVelocity = Vector3.zero
+                    root.AssemblyAngularVelocity = Vector3.zero
+                end)
+                if moved then collected += 1 end
             end
         end
         return collected
@@ -1419,7 +1437,7 @@ return function(onStatus)
             end
             local tool = equip(character, hum)
             if tool and (root.Position - targetRoot.Position).Magnitude < 9 then
-                if os.clock() - lastGroup >= 0.65 then
+                if os.clock() - lastGroup >= 0.25 then
                     local amount = gather(target, groupCount)
                     status("Đang gom " .. tostring(amount) .. " quái: " .. data[2])
                     lastGroup = os.clock()
@@ -1444,7 +1462,7 @@ return function(onStatus)
                             0, true, game, 0)
                     end)
                     pcall(function() VirtualUser:Button1Down(aim, camera.CFrame) end)
-                    task.wait(0.04)
+                    task.wait(0.025)
                     if vimDown then
                         pcall(function()
                             VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
@@ -1465,7 +1483,7 @@ return function(onStatus)
             elseif os.clock() - lastProgress > 5 then
                 status("Chưa ghi nhận sát thương lên " .. data[2] .. "; kiểm tra vũ khí")
             end
-            task.wait(0.09)
+            task.wait(0.04)
         end
         visualAttack = false
     end
