@@ -1099,6 +1099,7 @@ return function(onStatus)
     local originalCollision = {}
     local poseCharacter, poseJoints, visualAttack = nil, {}, false
     local lastStatus, confirmedQuest = nil, nil
+    local auraCharacter = nil
     local weapon, groupCount, farmMode = "Võ", 1, "level"
     local lastCakeCheck, cakePortalOpen = -math.huge, false
 
@@ -1132,6 +1133,15 @@ return function(onStatus)
         local root = character and character:FindFirstChild("HumanoidRootPart")
         if character and hum and root and hum.Health > 0 then return character, hum, root end
         return nil
+    end
+
+    local function ensureAura(character)
+        if auraCharacter == character then return end
+        auraCharacter = character
+        if character:FindFirstChild("HasBuso") or character:HasTag("Buso") then return end
+        local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+        local comm = remotes and remotes:FindFirstChild("CommF_")
+        if comm then pcall(function() comm:InvokeServer("Buso") end) end
     end
 
     local function cleanupMotion()
@@ -1456,7 +1466,7 @@ return function(onStatus)
                             0, true, game, 0)
                     end)
                     pcall(function() VirtualUser:Button1Down(aim, camera.CFrame) end)
-                    task.wait(0.025)
+                    task.wait(0.02)
                     if vimDown then
                         pcall(function()
                             VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
@@ -1477,7 +1487,7 @@ return function(onStatus)
             elseif os.clock() - lastProgress > 5 then
                 status("Chưa ghi nhận sát thương lên " .. data[2] .. "; kiểm tra vũ khí")
             end
-            task.wait(0.04)
+            task.wait(0.02)
         end
         visualAttack = false
     end
@@ -1575,6 +1585,7 @@ return function(onStatus)
                 task.wait(0.5)
             else
                 styleCharacter(character, root)
+                ensureAura(character)
                 if farmMode ~= "level" then
                     runSpecial(token, root)
                 else
@@ -1637,6 +1648,7 @@ return function(onStatus)
             enabled = false
             generation += 1
             confirmedQuest = nil
+            auraCharacter = nil
             cleanupMotion()
             status("Auto fam đã tắt")
             return
