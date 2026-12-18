@@ -1304,7 +1304,7 @@ return function(onStatus)
                 local hum, root = aliveEnemy(enemy, mobName)
                 if hum then
                     local distance = (root.Position - targetRoot.Position).Magnitude
-                    if distance < 160 then
+                    if distance < 300 then
                         table.insert(nearby, {root = root, distance = distance})
                     end
                 end
@@ -1315,22 +1315,16 @@ return function(onStatus)
         for _, item in ipairs(nearby) do
             if collected >= maxCount then break end
             local root = item.root
-            local own = true
-            if type(isnetworkowner) == "function" then
-                local ok, result = pcall(isnetworkowner, root)
-                own = ok and result
-            end
-            if own then
-                local angle = collected * 2.39996
-                local offset = Vector3.new(math.cos(angle) * 2.5, 0,
-                    math.sin(angle) * 2.5)
-                local moved = pcall(function()
-                    root.CFrame = CFrame.new(targetRoot.Position + offset)
-                    root.AssemblyLinearVelocity = Vector3.zero
-                    root.AssemblyAngularVelocity = Vector3.zero
-                end)
-                if moved then collected += 1 end
-            end
+            local angle = collected * 2.39996
+            local offset = Vector3.new(math.cos(angle) * 2.5, 0,
+                math.sin(angle) * 2.5)
+            local moved = pcall(function()
+                root.CFrame = CFrame.new(targetRoot.Position + offset)
+                root.AssemblyLinearVelocity = Vector3.zero
+                root.AssemblyAngularVelocity = Vector3.zero
+                root.CanCollide = false
+            end)
+            if moved then collected += 1 end
         end
         return collected
     end
@@ -1437,7 +1431,7 @@ return function(onStatus)
             end
             local tool = equip(character, hum)
             if tool and (root.Position - targetRoot.Position).Magnitude < 9 then
-                if os.clock() - lastGroup >= 0.25 then
+                if os.clock() - lastGroup >= 0.12 then
                     local amount = gather(target, groupCount)
                     status("Đang gom " .. tostring(amount) .. " quái: " .. data[2])
                     lastGroup = os.clock()
