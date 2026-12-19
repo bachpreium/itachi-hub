@@ -115,7 +115,7 @@ local function createItachiUI(onChange, imageAsset)
         local camera = workspace.CurrentCamera
         local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
         scale.Scale = math.clamp(math.min(viewport.X / 700,
-            viewport.Y / 600), 0.48, 1)
+            viewport.Y / 690), 0.48, 1)
         stage.Size = UDim2.fromScale(1 / scale.Scale, 1 / scale.Scale)
     end
     updateScale()
@@ -161,7 +161,7 @@ local function createItachiUI(onChange, imageAsset)
     local depth2 = make("Frame", stage, {
         Name = "Depth2", AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 14, 0.53, 17),
-        Size = UDim2.fromOffset(650, 610),
+        Size = UDim2.fromOffset(650, 650),
         BackgroundColor3 = Color3.fromRGB(5, 3, 7),
         BackgroundTransparency = 0.16, BorderSizePixel = 0, ZIndex = 3,
     })
@@ -169,14 +169,14 @@ local function createItachiUI(onChange, imageAsset)
     local depth1 = make("Frame", stage, {
         Name = "Depth1", AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 7, 0.53, 9),
-        Size = UDim2.fromOffset(650, 610),
+        Size = UDim2.fromOffset(650, 650),
         BackgroundColor3 = RED_DEEP, BorderSizePixel = 0, ZIndex = 4,
     })
     corner(depth1, 26)
     local panel = make("Frame", stage, {
         Name = "Panel", AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0.53, 0),
-        Size = UDim2.fromOffset(650, 610),
+        Size = UDim2.fromOffset(650, 650),
         BackgroundColor3 = PANEL, BorderSizePixel = 0, ZIndex = 5,
         ClipsDescendants = true,
     })
@@ -201,14 +201,14 @@ local function createItachiUI(onChange, imageAsset)
 
     local art = make("ImageLabel", panel, {
         Name = "BackgroundArt", Position = UDim2.fromOffset(-8, -8),
-        Size = UDim2.fromOffset(666, 626), BackgroundTransparency = 1,
+        Size = UDim2.fromOffset(666, 666), BackgroundTransparency = 1,
         Image = imageAsset or "", ScaleType = Enum.ScaleType.Crop,
         ImageTransparency = imageAsset and imageAsset ~= "" and 0.22 or 1,
         ZIndex = 6,
     })
     corner(art, 26)
     local artTint = make("Frame", panel, {
-        Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(650, 610),
+        Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(650, 650),
         BackgroundColor3 = Color3.fromRGB(18, 5, 11),
         BackgroundTransparency = 0.58, BorderSizePixel = 0, ZIndex = 7,
     })
@@ -223,7 +223,7 @@ local function createItachiUI(onChange, imageAsset)
         }), Rotation = 0,
     })
     local interior = make("Frame", panel, {
-        Position = UDim2.fromOffset(20, 98), Size = UDim2.fromOffset(610, 490),
+        Position = UDim2.fromOffset(20, 98), Size = UDim2.fromOffset(610, 530),
         BackgroundColor3 = Color3.fromRGB(12, 8, 13),
         BackgroundTransparency = 0.22, BorderSizePixel = 0, ZIndex = 8,
         ClipsDescendants = true,
@@ -287,7 +287,7 @@ local function createItachiUI(onChange, imageAsset)
     corner(logoMain, 26)
     local title = label(panel, "ITACHIHUB", UDim2.fromOffset(300, 34),
         UDim2.fromOffset(91, 16), 27, WHITE, 16)
-    local subtitle = label(panel, "BLOX FRUITS  •  v2.1", UDim2.fromOffset(195, 18),
+    local subtitle = label(panel, "BLOX FRUITS  •  v2.2", UDim2.fromOffset(195, 18),
         UDim2.fromOffset(94, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
         Position = UDim2.fromOffset(602, 25), Size = UDim2.fromOffset(28, 28),
@@ -624,7 +624,7 @@ local function createItachiUI(onChange, imageAsset)
 
     local homePage = make("Frame", interior, {
         Name = "HomePage", Position = UDim2.fromOffset(15, 52),
-        Size = UDim2.fromOffset(580, 423), BackgroundColor3 = Color3.fromRGB(20, 10, 16),
+        Size = UDim2.fromOffset(580, 463), BackgroundColor3 = Color3.fromRGB(20, 10, 16),
         BorderSizePixel = 0, ZIndex = 40,
     })
     corner(homePage, 14)
@@ -682,15 +682,20 @@ local function createItachiUI(onChange, imageAsset)
     homeTab.Position, homeTab.Size = UDim2.fromOffset(15, 13), UDim2.fromOffset(83, 32)
     famTab.Position, famTab.Size = UDim2.fromOffset(104, 13), UDim2.fromOffset(82, 32)
     sectionTitle.Visible = false
-    local otherTab = choiceButton(interior, "FAM KHÁC",
+    local otherTab = choiceButton(interior, "✦  FAM KHÁC",
         UDim2.fromOffset(192, 13), UDim2.fromOffset(142, 32))
-    local fruitTab = choiceButton(interior, "FRUIT & RAID",
+    local fruitTab = choiceButton(interior, "◆  FRUIT & RAID",
         UDim2.fromOffset(340, 13), UDim2.fromOffset(255, 32))
     otherTab.ZIndex, fruitTab.ZIndex = 45, 45
+    for _, tab in ipairs({otherTab, fruitTab}) do
+        tab.Font = Enum.Font.GothamBlack
+        local outline = tab:FindFirstChildOfClass("UIStroke")
+        if outline then outline.Color = RED_BRIGHT end
+    end
     local function extraPage(name)
         local page = make("Frame", interior, {
             Name = name, Position = UDim2.fromOffset(15, 52),
-            Size = UDim2.fromOffset(580, 423),
+            Size = UDim2.fromOffset(580, 463),
             BackgroundColor3 = Color3.fromRGB(20, 10, 16),
             BorderSizePixel = 0, Visible = false, ZIndex = 40,
             ClipsDescendants = true,
@@ -977,14 +982,14 @@ local function createItachiUI(onChange, imageAsset)
         depth2.Visible = visible
         launcher.Visible = not visible
         if visible then
-            panel.Size = UDim2.fromOffset(595, 555)
+            panel.Size = UDim2.fromOffset(595, 595)
             panel.BackgroundTransparency = 0.2
             interior.BackgroundTransparency = 0.55
             panel.Position = UDim2.new(lastPanelPosition.X.Scale,
                 lastPanelPosition.X.Offset, lastPanelPosition.Y.Scale,
                 lastPanelPosition.Y.Offset + 18)
             openingTween = tween(panel, 0.43, Enum.EasingStyle.Back,
-                { Position = lastPanelPosition, Size = UDim2.fromOffset(650, 610),
+                { Position = lastPanelPosition, Size = UDim2.fromOffset(650, 650),
                     BackgroundTransparency = 0 })
             tween(interior, 0.43, Enum.EasingStyle.Quad,
                 { BackgroundTransparency = 0.22 })
@@ -2435,6 +2440,7 @@ local player = Players.LocalPlayer
 return function(report)
     local config, alive = {}, true
     local motion
+    local paymentFruitTool
     local function status(text, turnedOff)
         if type(report) == "function" then report(text, turnedOff) end
     end
@@ -2472,6 +2478,29 @@ return function(report)
         local backpack = player:FindFirstChildOfClass("Backpack")
         return (model and model:FindFirstChild(name)) or
             (backpack and backpack:FindFirstChild(name))
+    end
+    local function selectedRaidTool()
+        local wanted = ({Vo = "melee", Kiem = "sword", Sung = "gun",
+            Trai = "blox fruit"})[config.weapon] or "melee"
+        local model = player.Character
+        local backpack = player:FindFirstChildOfClass("Backpack")
+        for _, pool in ipairs({model or false, backpack or false}) do
+            if pool then
+                for _, item in ipairs(pool:GetChildren()) do
+                    if item:IsA("Tool") and item ~= paymentFruitTool then
+                        local tip = string.lower(tostring(item.ToolTip or ""))
+                        local kind = string.lower(tostring(item:GetAttribute("ToolType") or ""))
+                        if tip:find(wanted, 1, true) or kind:find(wanted, 1, true) then
+                            return item
+                        end
+                    end
+                end
+            end
+        end
+        if wanted == "melee" then
+            return (model and model:FindFirstChild("Combat")) or
+                (backpack and backpack:FindFirstChild("Combat"))
+        end
     end
     local function moveTo(destination, active)
         local _, root = character()
@@ -2713,6 +2742,11 @@ return function(report)
         if hum and tool.Parent == backpack then
             pcall(function() hum:EquipTool(tool) end)
         end
+        if not model or tool.Parent ~= model then
+            status("Không cầm được trái đã chọn; không gửi lệnh đổi chip")
+            return false
+        end
+        paymentFruitTool = tool
         status("Đã cầm trái " .. choice .. " (" .. tostring(cheapest) .. " Beli)")
         return true
     end
@@ -2784,7 +2818,13 @@ return function(report)
         end
         status("Đã thử mở raid " .. tostring(config.raidName))
     end
-    local function raidHit(enemy, part)
+    local function raidHit(enemy, part, tool)
+        local tip = string.lower(tostring(tool.ToolTip or ""))
+        local kind = string.lower(tostring(tool:GetAttribute("ToolType") or ""))
+        if not (tip:find("melee", 1, true) or tip:find("sword", 1, true) or
+            kind:find("melee", 1, true) or kind:find("sword", 1, true)) then
+            return false
+        end
         local modules = RS:FindFirstChild("Modules")
         local net = modules and modules:FindFirstChild("Net")
         local flagsModule = modules and modules:FindFirstChild("Flags")
@@ -2848,16 +2888,31 @@ return function(report)
                                 moveTo(part.Position + Vector3.new(0, 14, 0),
                                     function() return config.autoRaid end)
                             end
-                            local tool = player:FindFirstChildOfClass("Backpack")
-                            tool = tool and tool:FindFirstChildWhichIsA("Tool")
-                            if tool then hum:EquipTool(tool) end
-                            if part and not raidHit(nearest, part) and tool then
+                            local tool = selectedRaidTool()
+                            if not tool then
+                                status("Không tìm thấy vũ khí " ..
+                                    tostring(config.weapon or "Võ") .. " đã chọn ở tab Fam")
+                            else
+                                if tool.Parent ~= player.Character then
+                                    pcall(function() hum:EquipTool(tool) end)
+                                end
+                                if tool.Parent ~= player.Character then
+                                    status("Chưa cầm được vũ khí đã chọn ở tab Fam")
+                                    tool = nil
+                                end
+                            end
+                            if part and tool and not raidHit(nearest, part, tool) then
                                 pcall(function() tool:Activate() end)
+                                local camera = workspace.CurrentCamera
+                                local screen, visible = camera and
+                                    camera:WorldToViewportPoint(part.Position)
+                                local aimX = visible and screen.X or 0
+                                local aimY = visible and screen.Y or 0
                                 pcall(function() VirtualInputManager:SendMouseButtonEvent(
-                                    0, 0, 0, true, game, 0) end)
+                                    aimX, aimY, 0, true, game, 0) end)
                                 task.wait(0.03)
                                 pcall(function() VirtualInputManager:SendMouseButtonEvent(
-                                    0, 0, 0, false, game, 0) end)
+                                    aimX, aimY, 0, false, game, 0) end)
                             end
                         elseif (root.Position - island.Position).Magnitude > 35 then
                             status("Đang đến " .. island.Name .. " trong raid")
