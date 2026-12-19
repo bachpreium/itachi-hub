@@ -287,7 +287,7 @@ local function createItachiUI(onChange, imageAsset)
     corner(logoMain, 26)
     local title = label(panel, "ITACHIHUB", UDim2.fromOffset(300, 34),
         UDim2.fromOffset(91, 16), 27, WHITE, 16)
-    local subtitle = label(panel, "BLOX FRUITS  •  v2.3", UDim2.fromOffset(195, 18),
+    local subtitle = label(panel, "BLOX FRUITS  •  v2.4", UDim2.fromOffset(195, 18),
         UDim2.fromOffset(94, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
         Position = UDim2.fromOffset(602, 25), Size = UDim2.fromOffset(28, 28),
@@ -2831,8 +2831,15 @@ return function(report)
             status("Trình chạy cần fireclickdetector để mở raid")
             return
         end
-        raidWaitingUntil = os.clock() + 12
-        status("Đã thử mở raid " .. tostring(config.raidName))
+        raidWaitingUntil = os.clock() + 6
+        for second = 1, 3 do
+            if not alive or not config.autoRaid then break end
+            status("Đang chờ vào raid " .. tostring(second) .. "/3")
+            task.wait(1)
+        end
+        if alive and config.autoRaid then
+            status("Đang đợi đảo raid xuất hiện")
+        end
     end
     local function raidHit(enemy, part, tool)
         local tip = string.lower(tostring(tool.ToolTip or ""))
@@ -2872,7 +2879,7 @@ return function(report)
         return false
     end
     local raidTarget, raidTargetIsland
-    local raidLastHealth, raidLastDamage, raidHover = nil, 0, 18
+    local raidLastHealth, raidLastDamage, raidHover = nil, 0, 22
     local raidForce, raidHighlight, raidPoseConnection
     local raidPoseCharacter, raidPoseJoints = nil, {}
     local function clearRaidStyle()
@@ -2971,7 +2978,7 @@ return function(report)
         end
         if nearest ~= raidTarget then
             raidTarget = nearest
-            raidLastHealth, raidLastDamage, raidHover = nil, os.clock(), 18
+            raidLastHealth, raidLastDamage, raidHover = nil, os.clock(), 22
         end
         return raidTarget
     end
@@ -2995,8 +3002,11 @@ return function(report)
             raidLastDamage = now
             status("Đang đánh " .. enemy.Name .. " • " ..
                 tostring(math.floor(enemyHum.Health)) .. " máu")
-        elseif now - raidLastDamage > 1.25 and raidHover > 11.5 then
-            raidHover = 11.5
+        elseif now - raidLastDamage > 3.5 and raidHover > 8 then
+            raidHover = 8
+            status("Chưa có sát thương; đang chỉnh sát tầm " .. enemy.Name)
+        elseif now - raidLastDamage > 1.25 and raidHover > 10 then
+            raidHover = 10
             status("Chưa có sát thương; đang vào tầm đánh " .. enemy.Name)
         elseif now - raidLastDamage > 5 then
             status("Chưa gây sát thương lên " .. enemy.Name ..
@@ -3038,6 +3048,8 @@ return function(report)
             pcall(function() VirtualUser:Button1Up(aim, camera.CFrame) end)
         end
     end
+    local hadRaid, sawRaidTimer, ignoreOldIsland = false, false, false
+    local lastIslandSeen, finishedSince, timerGoneSince = 0, 0, 0
     task.spawn(function()
         while alive do
             if config.autoRaid then ensureRaidAura() end
@@ -3051,6 +3063,43 @@ return function(report)
             elseif config.autoRaid then
                 local remote = comm()
                 local island = raidIsland()
+                local timerVisible = raidActive() == true
+                if ignoreOldIsland then
+                    if timerVisible or not island then
+                        ignoreOldIsland = false
+                    else
+                        island = nil
+                    end
+                end
+                if island then
+                    hadRaid = true
+                    lastIslandSeen = os.clock()
+                    if timerVisible then sawRaidTimer = true end
+                end
+                if sawRaidTimer and not timerVisible then
+                    if timerGoneSince == 0 then timerGoneSince = os.clock() end
+                else
+                    timerGoneSince = 0
+                end
+                local ended = hadRaid and not timerVisible and
+                    ((sawRaidTimer and timerGoneSince > 0 and
+                        os.clock() - timerGoneSince > 2) or
+                    (not island and os.clock() - lastIslandSeen > 2))
+                if ended then
+                    if finishedSince == 0 then finishedSince = os.clock() end
+                    if os.clock() - finishedSince >= 2 then
+                        ignoreOldIsland = island ~= nil
+                        island = nil
+                        hadRaid, sawRaidTimer, finishedSince = false, false, 0
+                        timerGoneSince = 0
+                        raidTarget, raidTargetIsland, raidLastHealth = nil, nil, nil
+                        raidWaitingUntil, nextChip = 0, 0
+                        clearRaidStyle()
+                        status("Raid đã xong; đang chuẩn bị lượt tiếp theo")
+                    end
+                else
+                    finishedSince = 0
+                end
                 if island then
                     local _, root, hum = character()
                     local enemies = workspace:FindFirstChild("Enemies")
@@ -3072,23 +3121,22 @@ return function(report)
                     if not toolNamed("Special Microchip") then
                         local _, _, hum = character()
                         if hum then pcall(function() hum:UnequipTools() end) end
-                        local usedFruit = config.useLowFruit and lowFruit(remote)
-                        if usedFruit then
-                            status("Đang đổi trái dưới 1 triệu Beli lấy chip " ..
-                                tostring(config.raidName or "Flame"))
+                        local data = player:FindFirstChild("Data")
+                        local beli = data and data:FindFirstChild("Beli")
+                        if beli and beli.Value >= 100000 then
+                            status("Đang thử mua chip bằng 100.000 Beli")
                             pcall(function() remote:InvokeServer("RaidsNpc", "Select",
                                 config.raidName or "Flame") end)
-                            task.wait(0.6)
+                            task.wait(0.8)
                         end
-                        if not toolNamed("Special Microchip") then
-                            local data = player:FindFirstChild("Data")
-                            local beli = data and data:FindFirstChild("Beli")
-                            if beli and beli.Value >= 100000 then
-                                if hum then pcall(function() hum:UnequipTools() end) end
-                                status("Đang thử mua chip bằng 100.000 Beli")
+                        if not toolNamed("Special Microchip") and config.useLowFruit then
+                            status("Không mua được bằng Beli; đang kiểm tra kho trái")
+                            if lowFruit(remote) then
+                                status("Đang đổi trái dưới 1 triệu Beli lấy chip " ..
+                                    tostring(config.raidName or "Flame"))
                                 pcall(function() remote:InvokeServer("RaidsNpc", "Select",
                                     config.raidName or "Flame") end)
-                                task.wait(0.6)
+                                task.wait(0.8)
                             end
                         end
                         if not toolNamed("Special Microchip") then
@@ -3112,6 +3160,8 @@ return function(report)
             end
             if not config.autoRaid then
                 raidTarget, raidTargetIsland, raidLastHealth = nil, nil, nil
+                hadRaid, sawRaidTimer, ignoreOldIsland = false, false, false
+                finishedSince, lastIslandSeen, timerGoneSince = 0, 0, 0
                 clearRaidStyle()
             end
         end,
