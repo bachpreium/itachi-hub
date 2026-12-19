@@ -81,7 +81,10 @@ local function createItachiUI(onChange, imageAsset)
         return connection
     end
     local state = { enabled = false, weapon = "Vo", count = 5, mode = "level",
-        statsEnabled = false, statChoice = "Vo" }
+        statsEnabled = false, statChoice = "Vo", autoQuest = false,
+        autoChest = false, stopRare = true, autoRandom = false,
+        autoStore = false, sniperFruit = nil, autoSniper = false,
+        raidName = "Flame", useLowFruit = true, autoRaid = false }
     local weaponNames = { Vo = "VÕ", Kiem = "KIẾM", Sung = "SÚNG", Trai = "TRÁI" }
     local function notify()
         if type(onChange) == "function" then
@@ -89,6 +92,11 @@ local function createItachiUI(onChange, imageAsset)
                 enabled = state.enabled, weapon = state.weapon,
                 count = state.count, mode = state.mode,
                 statsEnabled = state.statsEnabled, statChoice = state.statChoice,
+                autoQuest = state.autoQuest, autoChest = state.autoChest,
+                stopRare = state.stopRare, autoRandom = state.autoRandom,
+                autoStore = state.autoStore, sniperFruit = state.sniperFruit,
+                autoSniper = state.autoSniper, raidName = state.raidName,
+                useLowFruit = state.useLowFruit, autoRaid = state.autoRaid,
             })
         end
     end
@@ -331,6 +339,43 @@ local function createItachiUI(onChange, imageAsset)
         TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left,
         AutoButtonColor = false, ZIndex = 23,
     })
+    local autoQuestButton = make("TextButton", interior, {
+        Position = UDim2.fromOffset(310, 57), Size = UDim2.fromOffset(235, 38),
+        BackgroundColor3 = RED_DEEP, BorderSizePixel = 0,
+        Text = "TỰ NHẬN NHIỆM VỤ   TẮT", Font = Enum.Font.GothamBold,
+        TextSize = 12, TextColor3 = WHITE, AutoButtonColor = false,
+        Visible = false, ZIndex = 23,
+    })
+    corner(autoQuestButton, 8)
+    stroke(autoQuestButton, RED, 1.4)
+    local function syncQuestToggle()
+        autoQuestButton.Visible = state.mode ~= "level"
+        local questName = state.mode == "bone" and "BONE" or "KATAKURI"
+        local required = state.mode == "bone" and 1975 or 2200
+        local data = player:FindFirstChild("Data")
+        local level = data and data:FindFirstChild("Level")
+        if state.autoQuest and level and level.Value < required then
+            autoQuestButton.Text = "NV " .. questName .. " CẦN LV " .. required
+        else
+            autoQuestButton.Text = "TỰ NHẬN NV " .. questName ..
+                (state.autoQuest and "   BẬT" or "   TẮT")
+        end
+        autoQuestButton.BackgroundColor3 = state.autoQuest and RED or RED_DEEP
+    end
+    task.spawn(function()
+        local data = player:WaitForChild("Data", 20)
+        local level = data and data:WaitForChild("Level", 20)
+        if level and gui.Parent then
+            bind(level:GetPropertyChangedSignal("Value"), syncQuestToggle)
+            syncQuestToggle()
+        end
+    end)
+    bind(autoQuestButton.Activated, function()
+        if state.mode == "level" then return end
+        state.autoQuest = not state.autoQuest
+        syncQuestToggle()
+        notify()
+    end)
     local modeMenu = make("Frame", interior, {
         Position = UDim2.fromOffset(15, 98), Size = UDim2.fromOffset(210, 124),
         BackgroundColor3 = Color3.fromRGB(29, 12, 18),
@@ -359,6 +404,7 @@ local function createItachiUI(onChange, imageAsset)
             modeCurrent.Text = string.upper(modeNames[state.mode])
             modeMenu.Visible = false
             modeSquare.Text = "▼"
+            syncQuestToggle()
             notify()
         end)
     end
@@ -464,8 +510,10 @@ local function createItachiUI(onChange, imageAsset)
     bind(countSquare.Activated, toggleCountMenu)
     bind(countCurrent.Activated, toggleCountMenu)
 
-    local statNames = { Vo = "VÕ", Kiem = "KIẾM", Trai = "TRÁI",
-        NangLuong = "NĂNG LƯỢNG" }
+    local statNames = { Vo = "VÕ", PhongThu = "PHÒNG THỦ", Kiem = "KIẾM",
+        Sung = "SÚNG", Trai = "TRÁI", NangLuong = "NĂNG LƯỢNG (VÕ)" }
+    local statOptionNames = { Vo = "VÕ", PhongThu = "PHÒNG THỦ", Kiem = "KIẾM",
+        Sung = "SÚNG", Trai = "TRÁI", NangLuong = "NĂNG LƯỢNG" }
     local statSquare = choiceButton(interior, "▾",
         UDim2.fromOffset(285, 211), UDim2.fromOffset(40, 38))
     statSquare.ZIndex = 23
@@ -473,16 +521,17 @@ local function createItachiUI(onChange, imageAsset)
         UDim2.fromOffset(331, 211), UDim2.fromOffset(214, 38))
     statCurrent.ZIndex = 23
     statMenu = make("Frame", interior, {
-        Position = UDim2.fromOffset(285, 253), Size = UDim2.fromOffset(260, 81),
+        Position = UDim2.fromOffset(285, 253), Size = UDim2.fromOffset(260, 118),
         BackgroundColor3 = Color3.fromRGB(29, 12, 18),
         BorderSizePixel = 0, Visible = false, ZIndex = 31,
     })
     corner(statMenu, 9)
     stroke(statMenu, RED, 1.2)
-    local statOptions = { "Vo", "Kiem", "Trai", "NangLuong" }
+    local syncAutoStat
+    local statOptions = { "Vo", "PhongThu", "Kiem", "Sung", "Trai", "NangLuong" }
     for i, key in ipairs(statOptions) do
         local choice = key
-        local option = choiceButton(statMenu, statNames[key],
+        local option = choiceButton(statMenu, statOptionNames[key],
             UDim2.fromOffset(5 + ((i - 1) % 2) * 126,
                 5 + math.floor((i - 1) / 2) * 37),
             UDim2.fromOffset(121, 32))
@@ -491,6 +540,7 @@ local function createItachiUI(onChange, imageAsset)
             state.statChoice = choice
             statCurrent.Text = statNames[choice]
             statMenu.Visible = false
+            if syncAutoStat then syncAutoStat() end
             notify()
         end)
     end
@@ -505,11 +555,14 @@ local function createItachiUI(onChange, imageAsset)
     local autoStat = choiceButton(interior, "TỰ CỘNG CHỈ SỐ     ĐANG TẮT",
         UDim2.fromOffset(15, 260), UDim2.fromOffset(530, 31))
     autoStat.ZIndex = 12
+    syncAutoStat = function(message)
+        autoStat.Text = message or (state.statsEnabled and
+            "TỰ CỘNG CHỈ SỐ     ĐANG BẬT" or "TỰ CỘNG CHỈ SỐ     ĐANG TẮT")
+        autoStat.BackgroundColor3 = state.statsEnabled and RED or RED_DEEP
+    end
     bind(autoStat.Activated, function()
         state.statsEnabled = not state.statsEnabled
-        autoStat.Text = state.statsEnabled and
-            "TỰ CỘNG CHỈ SỐ     ĐANG BẬT" or "TỰ CỘNG CHỈ SỐ     ĐANG TẮT"
-        autoStat.BackgroundColor3 = state.statsEnabled and RED or RED_DEEP
+        syncAutoStat()
         notify()
     end)
     local farm = make("TextButton", interior, {
@@ -554,8 +607,13 @@ local function createItachiUI(onChange, imageAsset)
         farmDescription.Text = state.enabled and "Đang chạy" or "Đang tắt"
         farmDescription.TextColor3 = state.enabled and WHITE or MUTED
     end
+    local refreshExtraToggles = {}
     bind(farm.Activated, function()
         state.enabled = not state.enabled
+        if state.enabled then
+            state.autoChest, state.autoRaid = false, false
+            for _, update in pairs(refreshExtraToggles) do update() end
+        end
         syncChoices()
         notify()
     end)
@@ -617,6 +675,135 @@ local function createItachiUI(onChange, imageAsset)
         UDim2.fromOffset(290, 28), UDim2.fromOffset(222, 171), 16, WHITE, 42)
     label(homePage, "ITACHIHUB  •  BLOX FRUITS", UDim2.fromOffset(296, 25),
         UDim2.fromOffset(222, 225), 13, RED_BRIGHT, 42)
+
+    homeTab.Position, homeTab.Size = UDim2.fromOffset(15, 13), UDim2.fromOffset(83, 32)
+    famTab.Position, famTab.Size = UDim2.fromOffset(104, 13), UDim2.fromOffset(82, 32)
+    sectionTitle.Visible = false
+    local otherTab = choiceButton(interior, "FAM KHÁC",
+        UDim2.fromOffset(192, 13), UDim2.fromOffset(142, 32))
+    local fruitTab = choiceButton(interior, "FRUIT & RAID",
+        UDim2.fromOffset(340, 13), UDim2.fromOffset(205, 32))
+    otherTab.ZIndex, fruitTab.ZIndex = 45, 45
+    local function extraPage(name, height)
+        local page = make("ScrollingFrame", interior, {
+            Name = name, Position = UDim2.fromOffset(15, 52),
+            Size = UDim2.fromOffset(530, 313), CanvasSize = UDim2.fromOffset(0, height),
+            ScrollBarThickness = 4, BackgroundColor3 = Color3.fromRGB(20, 10, 16),
+            BorderSizePixel = 0, Visible = false, ZIndex = 40,
+        })
+        corner(page, 12)
+        stroke(page, RED_DEEP, 1.5)
+        return page
+    end
+    local otherPage = extraPage("OtherFarmPage", 313)
+    local fruitPage = extraPage("FruitRaidPage", 570)
+    local function extraToggle(page, text, y, key)
+        local button = choiceButton(page, "", UDim2.fromOffset(12, y),
+            UDim2.fromOffset(500, 42))
+        button.ZIndex = 42
+        local function refresh()
+            button.Text = text .. (state[key] and "    ● BẬT" or "    ○ TẮT")
+            button.BackgroundColor3 = state[key] and RED_DEEP or Color3.fromRGB(44, 25, 34)
+        end
+        refreshExtraToggles[key] = refresh
+        bind(button.Activated, function()
+            state[key] = not state[key]
+            if state[key] and (key == "autoChest" or key == "autoRaid") then
+                state.enabled = false
+                if key == "autoChest" then state.autoRaid = false
+                else state.autoChest = false end
+                syncChoices()
+            end
+            for _, update in pairs(refreshExtraToggles) do update() end
+            notify()
+        end)
+        refresh()
+        return button
+    end
+    label(otherPage, "FARM CHEST", UDim2.fromOffset(300, 28),
+        UDim2.fromOffset(15, 13), 18, WHITE, 42)
+    extraToggle(otherPage, "AUTO CHEST", 55, "autoChest")
+    extraToggle(otherPage, "DỪNG KHI CÓ CHALICE / FIST", 108, "stopRare")
+    label(otherPage, "Tìm rương trên các đảo đang tải; tự chuyển đảo khi hết rương.",
+        UDim2.fromOffset(495, 42), UDim2.fromOffset(17, 167), 12, MUTED, 42)
+    label(fruitPage, "DEVIL FRUIT", UDim2.fromOffset(300, 26),
+        UDim2.fromOffset(15, 10), 17, WHITE, 42)
+    extraToggle(fruitPage, "RANDOM DEVIL FRUIT", 42, "autoRandom")
+    extraToggle(fruitPage, "TỰ ĐỘNG STORE TRÁI", 89, "autoStore")
+    local sniperButton = choiceButton(fruitPage, "BLOX FRUIT SNIPER SHOP   ▾",
+        UDim2.fromOffset(12, 136), UDim2.fromOffset(500, 42))
+    sniperButton.ZIndex = 42
+    extraToggle(fruitPage, "MUA BLOX TRÁI SNIPER SHOP", 183, "autoSniper")
+    label(fruitPage, "ĐỘT KÍCH", UDim2.fromOffset(300, 26),
+        UDim2.fromOffset(15, 241), 17, WHITE, 42)
+    local raidButton = choiceButton(fruitPage, "SELECT RAID: FLAME   ▾",
+        UDim2.fromOffset(12, 274), UDim2.fromOffset(500, 42))
+    raidButton.ZIndex = 42
+    extraToggle(fruitPage, "GET FRUIT INVENTORY LOW BELI", 321, "useLowFruit")
+    extraToggle(fruitPage, "AUTO RAID", 368, "autoRaid")
+    label(fruitPage, "Ưu tiên chip 100.000 Beli; khi hết lượt sẽ dùng trái dưới 1 triệu Beli.",
+        UDim2.fromOffset(495, 45), UDim2.fromOffset(17, 424), 12, MUTED, 42)
+    local picker = make("Frame", interior, {
+        Position = UDim2.fromOffset(150, 56), Size = UDim2.fromOffset(395, 300),
+        BackgroundColor3 = Color3.fromRGB(23, 10, 17), BorderSizePixel = 0,
+        Visible = false, ZIndex = 65,
+    })
+    corner(picker, 10)
+    stroke(picker, RED, 1.4)
+    local pickerList = make("ScrollingFrame", picker, {
+        Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(381, 286),
+        CanvasSize = UDim2.fromOffset(0, 0), ScrollBarThickness = 4,
+        BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 66,
+    })
+    local function openPicker(values, callback)
+        for _, child in ipairs(pickerList:GetChildren()) do child:Destroy() end
+        for index, value in ipairs(values) do
+            local selected = value
+            local option = choiceButton(pickerList, selected,
+                UDim2.fromOffset(4, (index - 1) * 37), UDim2.fromOffset(365, 33))
+            option.ZIndex = 67
+            bind(option.Activated, function()
+                picker.Visible = false
+                callback(selected)
+                notify()
+            end)
+        end
+        pickerList.CanvasSize = UDim2.fromOffset(0, #values * 37 + 5)
+        picker.Visible = true
+    end
+    local raidNames = {"Dough", "Flame", "Ice", "Quake", "Light", "Dark",
+        "Spider", "Rumble", "Magma", "Buddha", "Sand", "Phoenix"}
+    bind(raidButton.Activated, function()
+        openPicker(raidNames, function(value)
+            state.raidName = value
+            raidButton.Text = "SELECT RAID: " .. string.upper(value) .. "   ▾"
+        end)
+    end)
+    bind(sniperButton.Activated, function()
+        task.spawn(function()
+            local names = {}
+            local remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+            local comm = remotes and remotes:FindFirstChild("CommF_")
+            if comm then
+                local ok, fruits = pcall(function() return comm:InvokeServer("GetFruits") end)
+                if ok and type(fruits) == "table" then
+                    for _, fruit in pairs(fruits) do
+                        if type(fruit) == "table" and type(fruit.Name) == "string" then
+                            table.insert(names, fruit.Name)
+                        end
+                    end
+                end
+            end
+            table.sort(names)
+            if #names == 0 then names = {"Danh sách shop chưa tải"} end
+            if not gui.Parent then return end
+            openPicker(names, function(value)
+                if value == "Danh sách shop chưa tải" then return end
+                state.sniperFruit = value
+                sniperButton.Text = "SNIPER: " .. value .. "   ▾"
+            end)
+        end)
+    end)
     local perfPill = make("Frame", stage, {
         AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 19),
         Size = UDim2.fromOffset(175, 33), BackgroundColor3 = DARK,
@@ -642,9 +829,14 @@ local function createItachiUI(onChange, imageAsset)
     local function showTab(tab)
         local home = tab == "home"
         homePage.Visible = home
+        otherPage.Visible = tab == "other"
+        fruitPage.Visible = tab == "fruit"
+        picker.Visible = false
+        autoQuestButton.Visible = tab == "fam" and state.mode ~= "level"
         homeTab.BackgroundColor3 = home and RED or RED_DEEP
-        famTab.BackgroundColor3 = home and RED_DEEP or RED
-        sectionTitle.Text = home and "TRANG CHỦ" or "AUTO FAM"
+        famTab.BackgroundColor3 = tab == "fam" and RED or RED_DEEP
+        otherTab.BackgroundColor3 = tab == "other" and RED or RED_DEEP
+        fruitTab.BackgroundColor3 = tab == "fruit" and RED or RED_DEEP
         modeMenu.Visible = false
         countMenu.Visible = false
         statMenu.Visible = false
@@ -654,10 +846,13 @@ local function createItachiUI(onChange, imageAsset)
     end
     bind(homeTab.Activated, function() showTab("home") end)
     bind(famTab.Activated, function() showTab("fam") end)
+    bind(otherTab.Activated, function() showTab("other") end)
+    bind(fruitTab.Activated, function() showTab("fruit") end)
     showTab("home")
 
-    local revealButtons = { homeTab, famTab }
+    local revealButtons = { homeTab, famTab, otherTab, fruitTab }
     table.insert(revealButtons, modeSquare)
+    table.insert(revealButtons, autoQuestButton)
     table.insert(revealButtons, weaponSquare)
     table.insert(revealButtons, weaponCurrent)
     table.insert(revealButtons, countSquare)
@@ -997,11 +1192,26 @@ local function createItachiUI(onChange, imageAsset)
         getState = function()
             return { enabled = state.enabled, weapon = state.weapon,
                 count = state.count, mode = state.mode,
-                statsEnabled = state.statsEnabled, statChoice = state.statChoice }
+                statsEnabled = state.statsEnabled, statChoice = state.statChoice,
+                autoQuest = state.autoQuest, autoChest = state.autoChest,
+                stopRare = state.stopRare, autoRandom = state.autoRandom,
+                autoStore = state.autoStore, sniperFruit = state.sniperFruit,
+                autoSniper = state.autoSniper, raidName = state.raidName,
+                useLowFruit = state.useLowFruit, autoRaid = state.autoRaid }
         end,
         setEnabled = function(_, value)
             state.enabled = value == true
             syncChoices()
+        end,
+        setExtraState = function(_, key, value)
+            if refreshExtraToggles[key] then
+                state[key] = value == true
+                refreshExtraToggles[key]()
+            end
+        end,
+        setStatState = function(_, value, message)
+            state.statsEnabled = value == true
+            syncAutoStat(message)
         end,
         destroy = function()
             openEpoch += 1
@@ -1358,6 +1568,20 @@ local cakeMobs = {
     {"Head Baker", {-2203,71,-12903}},
 }
 
+local specialQuestIds = {
+    bone = { HauntedQuest1 = true, HauntedQuest2 = true },
+    katakuri = { CakeQuest1 = true, CakeQuest2 = true },
+}
+local function questForMode(mode, level)
+    local allowed = specialQuestIds[mode]
+    if not allowed then return nil end
+    for i = #quests, 1, -1 do
+        local entry = quests[i]
+        if entry[1] <= level and allowed[entry[3]] then return entry end
+    end
+    return nil
+end
+
 local function modeEnemy(mobs, origin)
     local bestData, bestTarget, bestDistance = nil, nil, math.huge
     for _, entry in ipairs(mobs) do
@@ -1387,8 +1611,9 @@ return function(onStatus)
     local poseCharacter, poseJoints, visualAttack = nil, {}, false
     local lastStatus, confirmedQuest = nil, nil
     local auraCharacter, auraLastAttempt = nil, -math.huge
-    local weapon, groupCount, farmMode = "Võ", 1, "level"
+    local weapon, groupCount, farmMode, autoQuest = "Võ", 1, "level", false
     local lastCakeCheck, cakePortalOpen = -math.huge, false
+    local specialQuestFailures, lastSpecialQuestNotice = 0, -math.huge
 
     local function status(message)
         if message ~= lastStatus then
@@ -1773,7 +1998,7 @@ return function(onStatus)
             end
         end
         return pcall(function()
-            combatAttack:FireServer(0.12)
+            combatAttack:FireServer(0.08)
             if combatRoute == "thread" then
                 combatSender(primary, hits)
             else
@@ -1818,6 +2043,7 @@ return function(onStatus)
             end
             local tool = equip(character, hum)
             local distanceToMob = (root.Position - targetRoot.Position).Magnitude
+            local yieldedForInput = false
             if tool and distanceToMob < 55 then
                 if os.clock() - lastGroup >= 0.12 then
                     local amount = gather(target, groupCount)
@@ -1825,7 +2051,7 @@ return function(onStatus)
                     lastGroup = os.clock()
                 end
                 local now = os.clock()
-                if now - lastAuraShot >= 0.12 and
+                if now - lastAuraShot >= 0.08 and
                     auraAttack(root, target, targetRoot, groupCount, tool) then
                     remoteInUse, lastAuraShot = true, now
                 end
@@ -1855,6 +2081,7 @@ return function(onStatus)
                         end)
                         pcall(function() VirtualUser:Button1Down(aim, camera.CFrame) end)
                         task.wait(0.02)
+                        yieldedForInput = true
                         if vimDown then
                             pcall(function()
                                 VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
@@ -1878,9 +2105,38 @@ return function(onStatus)
             elseif os.clock() - lastProgress > 5 then
                 status("Chưa ghi nhận sát thương lên " .. data[2] .. "; kiểm tra vũ khí")
             end
-            task.wait(0.02)
+            if not yieldedForInput then task.wait(0.02) end
         end
-        visualAttack = false
+        if generation == token then visualAttack = false end
+    end
+
+    local function specialTarget(token, root, mode, level, mobs)
+        if not autoQuest then return modeEnemy(mobs, root.Position) end
+        local data = questForMode(mode, level)
+        if not data then
+            if os.clock() - lastSpecialQuestNotice >= 8 then
+                local minimum = mode == "bone" and 1975 or 2200
+                status("Nhiệm vụ " .. (mode == "bone" and "Bone" or "quái bánh") ..
+                    " cần cấp " .. minimum .. "; vẫn farm không nhiệm vụ")
+                lastSpecialQuestNotice = os.clock()
+            end
+            return modeEnemy(mobs, root.Position)
+        end
+        if not hasQuest(data) and not acceptQuest(token, root, data) then
+            specialQuestFailures += 1
+            if specialQuestFailures >= 3 and live(token) then
+                enabled = false
+                generation += 1
+                cleanupMotion()
+                status("Không thể nhận nhiệm vụ " .. data[2] ..
+                    "; đã dừng để tránh bay lặp")
+            else
+                task.wait(1)
+            end
+            return nil, nil
+        end
+        specialQuestFailures = 0
+        return data, chooseEnemy(data[2], root.Position, point(data[6]))
     end
 
     local function runSpecial(token, root)
@@ -1898,7 +2154,9 @@ return function(onStatus)
         end
 
         if farmMode == "bone" then
-            local data, target = modeEnemy(boneMobs, root.Position)
+            local data, target = specialTarget(token, root, "bone",
+                level and level.Value or 0, boneMobs)
+            if not data then return end
             if target then
                 attackTarget(token, data, target)
             else
@@ -1954,7 +2212,9 @@ return function(onStatus)
             end
             task.wait(1)
         else
-            local data, target = modeEnemy(cakeMobs, root.Position)
+            local data, target = specialTarget(token, root, "katakuri",
+                level and level.Value or 0, cakeMobs)
+            if not data then return end
             if target then
                 status("Đang hạ quái bánh để mở cổng Katakuri")
                 attackTarget(token, data, target)
@@ -2028,13 +2288,14 @@ return function(onStatus)
         if generation == token then cleanupMotion() end
     end
 
-    function controller:setConfig(on, category, count, mode)
-        local oldWeapon, oldMode = weapon, farmMode
+    function controller:setConfig(on, category, count, mode, questToggle)
+        local oldWeapon, oldMode, oldAutoQuest = weapon, farmMode, autoQuest
         weapon = category or weapon
         groupCount = math.clamp(math.floor(tonumber(count) or groupCount), 1, 10)
         if mode == "level" or mode == "bone" or mode == "katakuri" then
             farmMode = mode
         end
+        autoQuest = questToggle == true
         if not on then
             enabled = false
             generation += 1
@@ -2059,7 +2320,7 @@ return function(onStatus)
             if sea and sea ~= 3 then reason = "wrong_sea" end
         end
         if reason == "unsupported" or reason == "wrong_sea" then
-            weapon, farmMode = oldWeapon, oldMode
+            weapon, farmMode, autoQuest = oldWeapon, oldMode, oldAutoQuest
             if enabled then
                 enabled = false
                 generation += 1
@@ -2072,16 +2333,19 @@ return function(onStatus)
                 "Chưa hỗ trợ tuyến nhiệm vụ ở cấp này")
             return false
         end
-        if enabled and oldWeapon == weapon and oldMode == farmMode then return true end
+        if enabled and oldWeapon == weapon and oldMode == farmMode and
+            oldAutoQuest == autoQuest then return true end
         if enabled then
             generation += 1
             cleanupMotion()
         end
-        if oldMode ~= farmMode then
+        if oldMode ~= farmMode or oldAutoQuest ~= autoQuest then
             confirmedQuest = nil
             cakePortalOpen = false
             lastCakeCheck = -math.huge
+            lastSpecialQuestNotice = -math.huge
         end
+        specialQuestFailures = 0
         enabled = true
         generation += 1
         local token = generation
@@ -2107,12 +2371,393 @@ end
 
 end)()
 
+local createExtras = (function()
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local player = Players.LocalPlayer
+
+return function(report)
+    local config, alive = {}, true
+    local motion
+    local function status(text, turnedOff)
+        if type(report) == "function" then report(text, turnedOff) end
+    end
+    local function comm()
+        local folder = RS:FindFirstChild("Remotes")
+        return folder and folder:FindFirstChild("CommF_")
+    end
+    local function character()
+        local model = player.Character
+        local root = model and model:FindFirstChild("HumanoidRootPart")
+        local hum = model and model:FindFirstChildOfClass("Humanoid")
+        return model, root, hum
+    end
+    local function toolNamed(name)
+        local model = player.Character
+        local backpack = player:FindFirstChildOfClass("Backpack")
+        return (model and model:FindFirstChild(name)) or
+            (backpack and backpack:FindFirstChild(name))
+    end
+    local function moveTo(destination, active)
+        local _, root = character()
+        if not root then return false end
+        if motion then motion:Cancel() end
+        local distance = (root.Position - destination).Magnitude
+        if distance < 5 then return true end
+        local tween = TweenService:Create(root,
+            TweenInfo.new(math.max(distance / 145, 0.15), Enum.EasingStyle.Linear),
+            {CFrame = CFrame.new(destination)})
+        motion = tween
+        tween:Play()
+        local started = os.clock()
+        while alive and active() and tween.PlaybackState == Enum.PlaybackState.Playing do
+            if os.clock() - started > math.max(distance / 100, 4) + 5 then break end
+            task.wait(0.1)
+        end
+        if tween.PlaybackState == Enum.PlaybackState.Playing then tween:Cancel() end
+        if motion == tween then motion = nil end
+        return alive and active() and root.Parent ~= nil and
+            (root.Position - destination).Magnitude < 12
+    end
+    local function rareFound()
+        for _, name in ipairs({"God's Chalice", "Fist of Darkness", "Hallow Essence"}) do
+            if toolNamed(name) then return name end
+        end
+    end
+    local function locations()
+        local origin = workspace:FindFirstChild("_WorldOrigin") or
+            workspace:FindFirstChild("WorldOrigin")
+        return origin and origin:FindFirstChild("Locations")
+    end
+    local function chestPart()
+        local _, root = character()
+        if not root then return nil end
+        local best, distance = nil, math.huge
+        for _, object in ipairs(workspace:GetDescendants()) do
+            if object:IsA("BasePart") and object.Name:match("^Chest[123]$") and
+                object:FindFirstChildOfClass("TouchTransmitter") then
+                local d = (object.Position - root.Position).Magnitude
+                if d < distance then best, distance = object, d end
+            end
+        end
+        return best
+    end
+    local islandIndex = 0
+    local function nextIsland()
+        local markers = locations()
+        if not markers then return nil end
+        local islands = {}
+        for _, item in ipairs(markers:GetChildren()) do
+            if item:IsA("BasePart") and not item.Name:match("^Island %d+$") then
+                table.insert(islands, item)
+            end
+        end
+        table.sort(islands, function(a, b) return a.Name < b.Name end)
+        if #islands == 0 then return nil end
+        islandIndex = islandIndex % #islands + 1
+        return islands[islandIndex]
+    end
+    task.spawn(function()
+        while alive do
+            if config.autoChest then
+                local rare = config.stopRare and rareFound()
+                if rare then
+                    config.autoChest = false
+                    status("Đã có vật phẩm hiếm " .. rare .. "; Auto Chest dừng", "autoChest")
+                else
+                    local chest = chestPart()
+                    if chest then
+                        status("Đang tới rương " .. chest.Name)
+                        local reached = moveTo(chest.Position + Vector3.new(0, 2, 0),
+                            function() return config.autoChest end)
+                        local _, root = character()
+                        if reached and root and chest.Parent then
+                            pcall(function() firetouchinterest(root, chest, 0) end)
+                            pcall(function() firetouchinterest(root, chest, 1) end)
+                        end
+                    else
+                        local island = nextIsland()
+                        if island then
+                            status("Đang tìm rương ở " .. island.Name)
+                            moveTo(island.Position + Vector3.new(0, 30, 0),
+                                function() return config.autoChest end)
+                        else
+                            status("Chưa thấy rương hoặc mốc đảo đang tải")
+                        end
+                    end
+                end
+            end
+            task.wait(0.5)
+        end
+    end)
+    local nextRandom, nextSniper = 0, 0
+    task.spawn(function()
+        while alive do
+            local remote = comm()
+            if remote then
+                if config.autoRandom and os.clock() >= nextRandom then
+                    local net = RS:FindFirstChild("Modules")
+                    net = net and net:FindFirstChild("Net")
+                    local gacha = net and net:FindFirstChild("RF/GachaNetworkRF")
+                    local ok, result
+                    if gacha then
+                        ok, result = pcall(function() return gacha:InvokeServer({
+                            Context = "Purchase", BoxName = "ZiolesGacha"}) end)
+                    else
+                        ok, result = pcall(function() return remote:InvokeServer("Cousin", "Buy") end)
+                    end
+                    status(ok and ("Đã thử random trái: " .. tostring(result)) or
+                        "Random trái thất bại; sẽ thử lại")
+                    nextRandom = os.clock() + 120
+                end
+                if config.autoStore then
+                    for _, pool in ipairs({player.Character or false,
+                        player:FindFirstChildOfClass("Backpack") or false}) do
+                        if pool then
+                            for _, item in ipairs(pool:GetChildren()) do
+                                if item:IsA("Tool") and item.Name:find("Fruit", 1, true) then
+                                    local original = item:GetAttribute("OriginalName")
+                                    if not original then
+                                        local first = item.Name:split(":")[1]:gsub(" Fruit", "")
+                                        original = first .. "-" .. first
+                                    end
+                                    local ok = pcall(function()
+                                        remote:InvokeServer("StoreFruit", original, item)
+                                    end)
+                                    if ok then status("Đã thử lưu trái " .. item.Name) end
+                                end
+                            end
+                        end
+                    end
+                end
+                if config.autoSniper and config.sniperFruit and os.clock() >= nextSniper then
+                    nextSniper = os.clock() + 20
+                    local ok, fruits = pcall(function() return remote:InvokeServer("GetFruits", false) end)
+                    if ok and type(fruits) == "table" then
+                        for _, fruit in pairs(fruits) do
+                            if type(fruit) == "table" and fruit.OnSale and
+                                (fruit.Name == config.sniperFruit or
+                                fruit.ColorName == config.sniperFruit) then
+                                local data = player:FindFirstChild("Data")
+                                local beli = data and data:FindFirstChild("Beli")
+                                local price = tonumber(fruit.Price) or 0
+                                if beli and beli.Value < price then
+                                    status("Không đủ Beli mua " .. config.sniperFruit)
+                                else
+                                    local bought, response = pcall(function()
+                                        return remote:InvokeServer("PurchaseRawFruit",
+                                            fruit.Name, false)
+                                    end)
+                                    status(bought and ("Đã thử mua " .. fruit.Name .. ": " ..
+                                        tostring(response)) or "Lệnh mua trái thất bại")
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+            task.wait(2)
+        end
+    end)
+    local nextChip = 0
+    local function lowFruit(remote)
+        local ok, inventory = pcall(function() return remote:InvokeServer("getInventory") end)
+        if not ok or type(inventory) ~= "table" then return false end
+        local prices = {}
+        local got, fruits = pcall(function() return remote:InvokeServer("GetFruits") end)
+        if got and type(fruits) == "table" then
+            for _, fruit in pairs(fruits) do
+                if type(fruit) == "table" then prices[fruit.Name] = tonumber(fruit.Price) end
+            end
+        end
+        local choice, cheapest = nil, math.huge
+        for _, item in pairs(inventory) do
+            if type(item) == "table" and item.Type == "Blox Fruit" then
+                local price = prices[item.Name]
+                if price and price < 1000000 and price < cheapest then
+                    choice, cheapest = item.Name, price
+                end
+            end
+        end
+        if not choice then return false end
+        local loaded = pcall(function() remote:InvokeServer("LoadFruit", choice) end)
+        if loaded then status("Đã lấy trái " .. choice .. " để đổi chip") end
+        return loaded
+    end
+    local function raidIsland()
+        local markers = locations()
+        if not markers then return nil end
+        local bestIndex, best = 0, nil
+        for _, item in ipairs(markers:GetChildren()) do
+            local number = tonumber(item.Name:match("^Island (%d+)$"))
+            if number and number > bestIndex and number <= 5 and item:IsA("BasePart") then
+                bestIndex, best = number, item
+            end
+        end
+        return best
+    end
+    local function startRaid()
+        local map = workspace:FindFirstChild("Map")
+        local summon = map and (map:FindFirstChild("CircleIsland") or
+            map:FindFirstChild("Boat Castle"))
+        summon = summon and summon:FindFirstChild("RaidSummon2", true)
+        local button = summon and summon:FindFirstChild("Button", true)
+        local detector = button and button:FindFirstChildWhichIsA("ClickDetector", true)
+        if not detector then status("Chưa tìm thấy nút mở raid ở biển hiện tại"); return end
+        if type(fireclickdetector) == "function" then
+            pcall(fireclickdetector, detector)
+        else
+            local part = detector.Parent
+            if part and part:IsA("BasePart") then
+                moveTo(part.Position + Vector3.new(0, 2, 0),
+                    function() return config.autoRaid end)
+                status("Trình chạy cần fireclickdetector để mở raid")
+                return
+            end
+        end
+        status("Đã thử mở raid " .. tostring(config.raidName))
+    end
+    local function raidHit(enemy, part)
+        local modules = RS:FindFirstChild("Modules")
+        local net = modules and modules:FindFirstChild("Net")
+        local flagsModule = modules and modules:FindFirstChild("Flags")
+        local attack = net and net:FindFirstChild("RE/RegisterAttack")
+        local hit = net and net:FindFirstChild("RE/RegisterHit")
+        if not (flagsModule and attack and hit) then return false end
+        local okay, flags = pcall(require, flagsModule)
+        if not okay or type(flags) ~= "table" then return false end
+        local primary = enemy:FindFirstChild("Head") or part
+        if flags.COMBAT_REMOTE_THREAD == false then
+            return pcall(function()
+                attack:FireServer(0.08)
+                hit:FireServer(primary, {})
+            end)
+        end
+        if flags.COMBAT_REMOTE_THREAD == true then
+            local getter = type(getmenv) == "function" and getmenv or
+                type(getsenenv) == "function" and getsenenv or nil
+            local got, environment = getter and pcall(getter, net)
+            local sender = got and type(environment) == "table" and
+                type(environment._G) == "table" and environment._G.SendHitsToServer
+            if type(sender) == "function" then
+                return pcall(function()
+                    attack:FireServer(0.08)
+                    sender(primary, {})
+                end)
+            end
+        end
+        return false
+    end
+    task.spawn(function()
+        while alive do
+            if config.autoRaid then
+                local remote = comm()
+                local island = raidIsland()
+                if island then
+                    local _, root, hum = character()
+                    local enemies = workspace:FindFirstChild("Enemies")
+                    if root and hum and enemies then
+                        local nearest, distance = nil, math.huge
+                        for _, enemy in ipairs(enemies:GetChildren()) do
+                            local part = enemy:FindFirstChild("HumanoidRootPart")
+                            local enemyHum = enemy:FindFirstChildOfClass("Humanoid")
+                            if part and enemyHum and enemyHum.Health > 0 then
+                                local d = (part.Position - island.Position).Magnitude
+                                if d < 350 and d < distance then nearest, distance = enemy, d end
+                            end
+                        end
+                        if nearest then
+                            local part = nearest:FindFirstChild("HumanoidRootPart")
+                            status("Đang đánh quái raid: " .. nearest.Name)
+                            if part and (root.Position - part.Position).Magnitude > 45 then
+                                moveTo(part.Position + Vector3.new(0, 14, 0),
+                                    function() return config.autoRaid end)
+                            end
+                            local tool = player:FindFirstChildOfClass("Backpack")
+                            tool = tool and tool:FindFirstChildWhichIsA("Tool")
+                            if tool then hum:EquipTool(tool) end
+                            if part and not raidHit(nearest, part) and tool then
+                                pcall(function() tool:Activate() end)
+                                pcall(function() VirtualInputManager:SendMouseButtonEvent(
+                                    0, 0, 0, true, game, 0) end)
+                                task.wait(0.03)
+                                pcall(function() VirtualInputManager:SendMouseButtonEvent(
+                                    0, 0, 0, false, game, 0) end)
+                            end
+                        elseif (root.Position - island.Position).Magnitude > 35 then
+                            status("Đang đến " .. island.Name .. " trong raid")
+                            moveTo(island.Position + Vector3.new(0, 14, 0),
+                                function() return config.autoRaid end)
+                        end
+                    end
+                elseif remote and os.clock() >= nextChip then
+                    nextChip = os.clock() + 8
+                    if not toolNamed("Special Microchip") then
+                        local ok = pcall(function()
+                            remote:InvokeServer("RaidsNpc", "Select", config.raidName or "Flame")
+                        end)
+                        if not toolNamed("Special Microchip") and config.useLowFruit then
+                            if lowFruit(remote) then
+                                pcall(function() remote:InvokeServer("RaidsNpc", "Select",
+                                    config.raidName or "Flame") end)
+                            end
+                        end
+                        if not toolNamed("Special Microchip") then
+                            status(ok and "Chưa mua được chip: kiểm tra Beli, lượt mua hoặc trái" or
+                                "Không thể gửi lệnh mua chip")
+                        end
+                    end
+                    if toolNamed("Special Microchip") then startRaid() end
+                end
+            end
+            task.wait(0.15)
+        end
+    end)
+    return {
+        setConfig = function(_, state)
+            config = state or {}
+            if not config.autoChest and not config.autoRaid and motion then
+                motion:Cancel(); motion = nil
+            end
+        end,
+        stop = function()
+            alive = false
+            if motion then motion:Cancel() end
+        end,
+    }
+end
+
+end)()
+
 local farmController
+local extrasController
 local menu
 local pendingState
 local statsEnabled, statsChoice, statsGeneration = false, "Vo", 0
-local statNames = { Vo = "Melee", Kiem = "Sword",
-    Trai = "Demon Fruit", NangLuong = "Melee" }
+local statNames = { Vo = "Melee", PhongThu = "Defense", Kiem = "Sword",
+    Sung = "Gun", Trai = "Demon Fruit", NangLuong = "Melee" }
+local statLabels = { Vo = "Võ", PhongThu = "Phòng thủ", Kiem = "Kiếm",
+    Sung = "Súng", Trai = "Trái", NangLuong = "Năng lượng (Võ)" }
+local function pointsSpent(points, before, token)
+    for _ = 1, 8 do
+        if not statsEnabled or statsGeneration ~= token then return false end
+        if points.Value < before then return true end
+        task.wait(0.15)
+    end
+    return points.Value < before
+end
+local function stopStats(token, message)
+    if statsGeneration ~= token then return end
+    statsEnabled = false
+    statsGeneration += 1
+    if pendingState then pendingState.statsEnabled = false end
+    if menu then
+        menu:setStatState(false, message)
+        menu:setStatus(message)
+    end
+end
 local function applyStats(state)
     local on = state.statsEnabled == true
     local choice = statNames[state.statChoice] and state.statChoice or "Vo"
@@ -2129,12 +2774,32 @@ local function applyStats(state)
             local data = player and player:FindFirstChild("Data")
             local points = data and data:FindFirstChild("Points")
             if comm and points and points.Value > 0 then
-                local amount = math.min(math.floor(points.Value), 100)
+                local before = points.Value
+                local amount = math.min(math.floor(before), 50)
+                local apiStat = statNames[statsChoice]
                 pcall(function()
-                    comm:InvokeServer("AddPoint", statNames[statsChoice], amount)
+                    comm:InvokeServer("AddPoint", apiStat, amount)
                 end)
+                if not statsEnabled or statsGeneration ~= token then break end
+                local spent = pointsSpent(points, before, token)
+                if not spent and amount > 1 and statsEnabled and
+                    statsGeneration == token and points.Value == before then
+                    pcall(function()
+                        comm:InvokeServer("AddPoint", apiStat, 1)
+                    end)
+                    spent = pointsSpent(points, before, token)
+                end
+                if not statsEnabled or statsGeneration ~= token then break end
+                if not spent then
+                    local name = statLabels[statsChoice]
+                    local message = statsChoice == "NangLuong" and
+                        "NĂNG LƯỢNG = VÕ • VÕ CÓ THỂ ĐÃ MAX" or
+                        ("KHÔNG CỘNG ĐƯỢC: " .. name .. " • CÓ THỂ ĐÃ MAX")
+                    stopStats(token, message)
+                    break
+                end
             end
-            task.wait(0.5)
+            task.wait(0.25)
         end
     end)
 end
@@ -2149,14 +2814,26 @@ end
 local function applyState(state)
     pendingState = state
     applyStats(state)
+    if extrasController then extrasController:setConfig(state) end
     if not farmController then return end
+    if state.autoChest or state.autoRaid then
+        if state.enabled then
+            state.enabled = false
+            if menu then menu:setEnabled(false) end
+        end
+    end
     local accepted = farmController:setConfig(state.enabled, state.weapon,
-        state.count, state.mode or "level")
+        state.count, state.mode or "level", state.autoQuest)
     if state.enabled and accepted == false and menu then
         menu:setEnabled(false)
         pendingState = { enabled = false, weapon = state.weapon,
             count = state.count, mode = state.mode or "level",
-            statsEnabled = state.statsEnabled, statChoice = state.statChoice }
+            statsEnabled = state.statsEnabled, statChoice = state.statChoice,
+            autoQuest = state.autoQuest, autoChest = state.autoChest,
+            stopRare = state.stopRare, autoRandom = state.autoRandom,
+            autoStore = state.autoStore, sniperFruit = state.sniperFruit,
+            autoSniper = state.autoSniper, raidName = state.raidName,
+            useLowFruit = state.useLowFruit, autoRaid = state.autoRaid }
     end
 end
 
@@ -2170,11 +2847,28 @@ else
     warn("ItachiHub Auto Fam: " .. tostring(result))
 end
 
+local extraOk, extraResult = pcall(createExtras, function(message, turnedOff)
+    notifyStatus(message)
+    if turnedOff and menu and type(menu.setExtraState) == "function" then
+        menu:setExtraState(turnedOff, false)
+    end
+end)
+if extraOk then
+    extrasController = extraResult
+    if pendingState then extrasController:setConfig(pendingState) end
+else
+    notifyStatus("Không khởi tạo được tính năng bổ sung")
+    warn("ItachiHub extras: " .. tostring(extraResult))
+end
+
 environment.ItachiHubCleanup = function()
     statsEnabled = false
     statsGeneration += 1
     if farmController and type(farmController.stop) == "function" then
         pcall(function() farmController:stop() end)
+    end
+    if extrasController and type(extrasController.stop) == "function" then
+        pcall(function() extrasController:stop() end)
     end
     if menu and type(menu.destroy) == "function" then
         pcall(function() menu:destroy() end)
