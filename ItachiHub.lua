@@ -287,7 +287,7 @@ local function createItachiUI(onChange, imageAsset)
     corner(logoMain, 26)
     local title = label(panel, "ITACHIHUB", UDim2.fromOffset(300, 34),
         UDim2.fromOffset(91, 16), 27, WHITE, 16)
-    local subtitle = label(panel, "BLOX FRUITS  •  v2.6", UDim2.fromOffset(195, 18),
+    local subtitle = label(panel, "BLOX FRUITS  •  v2.7", UDim2.fromOffset(195, 18),
         UDim2.fromOffset(94, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
         Position = UDim2.fromOffset(602, 25), Size = UDim2.fromOffset(28, 28),
@@ -2150,7 +2150,12 @@ return function(onStatus)
     end
 
     local function auraAttack(root, target, targetRoot, count, tool)
-        if tool.ToolTip ~= "Melee" and tool.ToolTip ~= "Sword" then return false end
+        local tip = string.lower(tostring(tool.ToolTip or ""))
+        local kind = string.lower(tostring(tool:GetAttribute("ToolType") or ""))
+        if not (string.find(tip, "melee", 1, true) or
+            string.find(tip, "sword", 1, true) or
+            string.find(kind, "melee", 1, true) or
+            string.find(kind, "sword", 1, true)) then return false end
         if (root.Position - targetRoot.Position).Magnitude > 55 then return false end
         if not probeCombatRoute() then return false end
         local primary = targetRoot
@@ -2185,7 +2190,7 @@ return function(onStatus)
         local lastProgress = os.clock()
         local lastGroup = 0
         -- Begin above the mob, then move into validated melee range if needed.
-        local hoverOffset = 18
+        local hoverOffset = 21
         local previousPlayerHealth = nil
         local lastAuraCheck = -math.huge
         local lastAuraShot = -math.huge
@@ -2202,7 +2207,7 @@ return function(onStatus)
                 lastAuraCheck = os.clock()
             end
             if previousPlayerHealth and hum.Health < previousPlayerHealth - 0.5 then
-                hoverOffset = math.min(21, hoverOffset + 0.8)
+                hoverOffset = math.min(24, hoverOffset + 0.8)
                 status("Quái đánh trúng; đang nâng độ cao bay")
             end
             previousPlayerHealth = hum.Health
@@ -2956,6 +2961,41 @@ return function(report)
             status("Đang đợi đảo raid xuất hiện")
         end
     end
+    local raidCombatRoute, raidAttack, raidRegisterHit, raidSender = nil, nil, nil, nil
+    local lastRaidCombatProbe = -math.huge
+    local function probeRaidCombat()
+        if raidCombatRoute then return true end
+        if os.clock() - lastRaidCombatProbe < 5 then return false end
+        lastRaidCombatProbe = os.clock()
+        local modules = RS:FindFirstChild("Modules")
+        local net = modules and modules:FindFirstChild("Net")
+        local flagsModule = modules and modules:FindFirstChild("Flags")
+        local attack = net and net:FindFirstChild("RE/RegisterAttack")
+        local hit = net and net:FindFirstChild("RE/RegisterHit")
+        if not (flagsModule and attack and hit) then return false end
+        local ok, flags = pcall(require, flagsModule)
+        if not ok or type(flags) ~= "table" then return false end
+        local route, sender
+        if flags.COMBAT_REMOTE_THREAD == false then
+            route = "event"
+        elseif flags.COMBAT_REMOTE_THREAD == true then
+            local getter = type(getmenv) == "function" and getmenv or
+                type(getsenenv) == "function" and getsenenv or nil
+            if getter then
+                local success, environment = pcall(getter, net)
+                local global = success and type(environment) == "table" and
+                    environment._G or nil
+                if type(global) == "table" and
+                    type(global.SendHitsToServer) == "function" then
+                    route, sender = "thread", global.SendHitsToServer
+                end
+            end
+        end
+        if not route then return false end
+        raidCombatRoute, raidAttack, raidRegisterHit, raidSender =
+            route, attack, hit, sender
+        return true
+    end
     local function raidHit(enemy, part, tool)
         local tip = string.lower(tostring(tool.ToolTip or ""))
         local kind = string.lower(tostring(tool:GetAttribute("ToolType") or ""))
@@ -2963,38 +3003,35 @@ return function(report)
             kind:find("melee", 1, true) or kind:find("sword", 1, true)) then
             return false
         end
-        local modules = RS:FindFirstChild("Modules")
-        local net = modules and modules:FindFirstChild("Net")
-        local flagsModule = modules and modules:FindFirstChild("Flags")
-        local attack = net and net:FindFirstChild("RE/RegisterAttack")
-        local hit = net and net:FindFirstChild("RE/RegisterHit")
-        if not (flagsModule and attack and hit) then return false end
-        local okay, flags = pcall(require, flagsModule)
-        if not okay or type(flags) ~= "table" then return false end
-        local primary = enemy:FindFirstChild("Head") or part
-        if flags.COMBAT_REMOTE_THREAD == false then
-            return pcall(function()
-                attack:FireServer(0.08)
-                hit:FireServer(primary, {})
-            end)
-        end
-        if flags.COMBAT_REMOTE_THREAD == true then
-            local getter = type(getmenv) == "function" and getmenv or
-                type(getsenenv) == "function" and getsenenv or nil
-            local got, environment = getter and pcall(getter, net)
-            local sender = got and type(environment) == "table" and
-                type(environment._G) == "table" and environment._G.SendHitsToServer
-            if type(sender) == "function" then
-                return pcall(function()
-                    attack:FireServer(0.08)
-                    sender(primary, {})
-                end)
+        if not probeRaidCombat() then return false end
+        local hits = {}
+        local enemies = workspace:FindFirstChild("Enemies")
+        local _, playerRoot = character()
+        if enemies and playerRoot then
+            for _, other in ipairs(enemies:GetChildren()) do
+                if other ~= enemy and #hits < 6 then
+                    local otherRoot = other:FindFirstChild("HumanoidRootPart")
+                    local otherHum = other:FindFirstChildOfClass("Humanoid")
+                    if otherRoot and otherHum and otherHum.Health > 0 and
+                        (otherRoot.Position - playerRoot.Position).Magnitude <= 55 then
+                        table.insert(hits, {other, otherRoot})
+                    end
+                end
             end
         end
-        return false
+        return pcall(function()
+            raidAttack:FireServer(0.06)
+            if raidCombatRoute == "thread" then
+                raidSender(part, hits)
+            else
+                raidRegisterHit:FireServer(part, hits)
+            end
+        end)
     end
     local raidTarget, raidTargetIsland
-    local raidLastHealth, raidLastDamage, raidHover = nil, 0, 22
+    local raidLastHealth, raidLastDamage, raidHover = nil, 0, 26
+    local raidLastShot = -math.huge
+    local raidRemoteVerified, raidUsedPhysical = false, false
     local raidForce, raidHighlight, raidPoseConnection
     local raidPoseCharacter, raidPoseJoints = nil, {}
     local function clearRaidStyle()
@@ -3067,7 +3104,7 @@ return function(report)
             destination.Z - root.Position.Z).Magnitude
         local active = function() return config.autoRaid end
         if horizontal > 70 then
-            local cruise = math.max(root.Position.Y, destination.Y) + 55
+            local cruise = math.max(root.Position.Y, destination.Y) + 70
             if not moveTo(Vector3.new(root.Position.X, cruise, root.Position.Z),
                 active) then return false end
             if not moveTo(Vector3.new(destination.X, cruise, destination.Z),
@@ -3093,7 +3130,9 @@ return function(report)
         end
         if nearest ~= raidTarget then
             raidTarget = nearest
-            raidLastHealth, raidLastDamage, raidHover = nil, os.clock(), 22
+            raidLastHealth, raidLastDamage, raidHover = nil, os.clock(), 26
+            raidLastShot = -math.huge
+            raidRemoteVerified, raidUsedPhysical = false, false
         end
         return raidTarget
     end
@@ -3114,6 +3153,9 @@ return function(report)
         end
         local now = os.clock()
         if raidLastHealth and enemyHum.Health < raidLastHealth then
+            if not raidUsedPhysical and now - raidLastShot <= 0.35 then
+                raidRemoteVerified = true
+            end
             raidLastDamage = now
             status("Đang đánh " .. enemy.Name .. " • " ..
                 tostring(math.floor(enemyHum.Health)) .. " máu")
@@ -3121,6 +3163,7 @@ return function(report)
             raidHover = 8
             status("Chưa có sát thương; đang chỉnh sát tầm " .. enemy.Name)
         elseif now - raidLastDamage > 1.25 and raidHover > 10 then
+            raidRemoteVerified = false
             raidHover = 10
             status("Chưa có sát thương; đang vào tầm đánh " .. enemy.Name)
         elseif now - raidLastDamage > 5 then
@@ -3136,9 +3179,15 @@ return function(report)
         end
         local distance = (root.Position - enemyRoot.Position).Magnitude
         if distance > 55 then return end
-        local remoteSent = raidHit(enemy, enemyRoot, tool)
-        if remoteSent and now - raidLastDamage <= 1.25 then return end
+        local remoteSent = false
+        if now - raidLastShot >= 0.06 then
+            remoteSent = raidHit(enemy, enemyRoot, tool)
+            if remoteSent then raidLastShot = now end
+        end
+        if (raidRemoteVerified or remoteSent) and
+            now - raidLastDamage <= 1.25 then return end
         if distance >= 13 then return end
+        raidUsedPhysical = true
         pcall(function()
             local facing = Vector3.new(enemyRoot.Position.X, root.Position.Y,
                 enemyRoot.Position.Z)
@@ -3224,7 +3273,7 @@ return function(report)
                             engageRaidEnemy(target)
                         elseif (root.Position - island.Position).Magnitude > 35 then
                             status("Đang đến " .. island.Name .. " trong raid")
-                            flyRaidTo(island.Position + Vector3.new(0, 18, 0))
+                            flyRaidTo(island.Position + Vector3.new(0, 22, 0))
                         else
                             status("Đang chờ quái ở " .. island.Name)
                         end
@@ -3264,7 +3313,7 @@ return function(report)
                     if toolNamed("Special Microchip") then startRaid() end
                 end
             end
-            task.wait(0.08)
+            task.wait(config.autoRaid and raidTarget and 0.02 or 0.08)
         end
     end)
     return {
