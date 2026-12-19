@@ -287,7 +287,7 @@ local function createItachiUI(onChange, imageAsset)
     corner(logoMain, 26)
     local title = label(panel, "ITACHIHUB", UDim2.fromOffset(300, 34),
         UDim2.fromOffset(91, 16), 27, WHITE, 16)
-    local subtitle = label(panel, "BLOX FRUITS  •  v2.5", UDim2.fromOffset(195, 18),
+    local subtitle = label(panel, "BLOX FRUITS  •  v2.6", UDim2.fromOffset(195, 18),
         UDim2.fromOffset(94, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
         Position = UDim2.fromOffset(602, 25), Size = UDim2.fromOffset(28, 28),
@@ -1597,33 +1597,37 @@ local function questState(mobName)
     local gui = player:FindFirstChildOfClass("PlayerGui")
     if not gui then return "none" end
     local wanted = string.lower(mobName or "")
-    -- The live objective may be outside Main.Quest or Main altogether.
-    -- Match the visible progress text instead of a single frame's Visible flag.
-    if wanted ~= "" then
-        for _, child in ipairs(gui:GetDescendants()) do
-            if (child:IsA("TextLabel") or child:IsA("TextButton")) and child.Visible then
-                local value = string.lower(child.Text)
-                if string.find(value, wanted, 1, true) and
-                    string.find(value, "%d+%s*/%s*%d+") then
+    local aliases = {
+        ["Serpent Hunter"] = {"rắn thợ săn"},
+    }
+    local objectiveVisible = false
+    -- Quest titles can be translated and can live outside Main.Quest. The
+    -- parenthesized defeat counter distinguishes them from health/EXP bars.
+    for _, child in ipairs(gui:GetDescendants()) do
+        if child:IsA("TextLabel") or child:IsA("TextButton") then
+            local visible = child.Visible
+            local ancestor = child.Parent
+            while visible and ancestor and ancestor ~= gui do
+                if ancestor:IsA("GuiObject") and not ancestor.Visible then
+                    visible = false
+                elseif ancestor:IsA("ScreenGui") and not ancestor.Enabled then
+                    visible = false
+                end
+                ancestor = ancestor.Parent
+            end
+            local value = visible and string.lower(child.Text) or ""
+            if value:match("%(%s*%d+%s*/%s*%d+%s*%)") then
+                if wanted ~= "" and string.find(value, wanted, 1, true) then
                     return "match"
                 end
+                for _, alias in ipairs(aliases[mobName] or {}) do
+                    if string.find(value, alias, 1, true) then return "match" end
+                end
+                objectiveVisible = true
             end
         end
     end
-    local main = gui:FindFirstChild("Main")
-    local quest = main and main:FindFirstChild("Quest", true)
-    if not (quest and quest:IsA("GuiObject") and quest.Visible) then return "none" end
-    local foundTitle = false
-    for _, child in ipairs(quest:GetDescendants()) do
-        if (child:IsA("TextLabel") or child:IsA("TextButton")) and child.Visible then
-            local value = string.lower(child.Text)
-            if wanted ~= "" and string.find(value, wanted, 1, true) then return "match" end
-            if string.find(string.lower(child.Name), "title", 1, true) and value ~= "" then
-                foundTitle = true
-            end
-        end
-    end
-    return foundTitle and "other" or "unknown"
+    return objectiveVisible and "other" or "none"
 end
 
 local function liveBoss(name)
@@ -2149,7 +2153,7 @@ return function(onStatus)
         if tool.ToolTip ~= "Melee" and tool.ToolTip ~= "Sword" then return false end
         if (root.Position - targetRoot.Position).Magnitude > 55 then return false end
         if not probeCombatRoute() then return false end
-        local primary = target:FindFirstChild("Head") or targetRoot
+        local primary = targetRoot
         local hits = {}
         local enemies = enemyFolder()
         local mobName = target.Name:match("^(.-)%s*%[") or target.Name
@@ -2158,13 +2162,13 @@ return function(onStatus)
                 if enemy ~= target and #hits < count - 1 then
                     local hum, enemyRoot = aliveEnemy(enemy, mobName)
                     if hum and (enemyRoot.Position - root.Position).Magnitude <= 55 then
-                        table.insert(hits, {enemy, enemy:FindFirstChild("Head") or enemyRoot})
+                        table.insert(hits, {enemy, enemyRoot})
                     end
                 end
             end
         end
         return pcall(function()
-            combatAttack:FireServer(0.08)
+            combatAttack:FireServer(0.06)
             if combatRoute == "thread" then
                 combatSender(primary, hits)
             else
@@ -2217,7 +2221,7 @@ return function(onStatus)
                     lastGroup = os.clock()
                 end
                 local now = os.clock()
-                if now - lastAuraShot >= 0.08 and
+                if now - lastAuraShot >= 0.06 and
                     auraAttack(root, target, targetRoot, groupCount, tool) then
                     remoteInUse, lastAuraShot = true, now
                 end
