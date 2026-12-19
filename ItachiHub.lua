@@ -287,7 +287,7 @@ local function createItachiUI(onChange, imageAsset)
     corner(logoMain, 26)
     local title = label(panel, "ITACHIHUB", UDim2.fromOffset(300, 34),
         UDim2.fromOffset(91, 16), 27, WHITE, 16)
-    local subtitle = label(panel, "BLOX FRUITS  •  v2.4", UDim2.fromOffset(195, 18),
+    local subtitle = label(panel, "BLOX FRUITS  •  v2.5", UDim2.fromOffset(195, 18),
         UDim2.fromOffset(94, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
         Position = UDim2.fromOffset(602, 25), Size = UDim2.fromOffset(28, 28),
@@ -1319,6 +1319,7 @@ local quests = {
     {175,"Dark Master","SkyQuest",2,{-4839,717,-2619},{-5250,390,-2260}},
     {190,"Prisoner","PrisonerQuest",1,{5310,1,474},{5180,1,469}},
     {210,"Dangerous Prisoner","PrisonerQuest",2,{5310,1,474},{5500,1,785}},
+    {225,"Ruthless Prisoner","ImpelQuest",1,{5192,3,686},{5192,8,686}},
     {250,"Toga Warrior","ColosseumQuest",1,{-1580,7,-2986},{-1820,52,-2741}},
     {275,"Gladiator","ColosseumQuest",2,{-1580,7,-2986},{-1280,8,-3300}},
     {300,"Military Soldier","MagmaQuest",1,{-5313,11,8515},{-5411,11,8454}},
@@ -1326,9 +1327,9 @@ local quests = {
     {375,"Fishman Warrior","FishmanQuest",1,{61123,19,1568},{60878,19,1543}},
     {400,"Fishman Commando","FishmanQuest",2,{61123,19,1568},{61822,19,1494}},
     {450,"God's Guard","SkyExp1Quest",1,{-4722,844,-1949},{-4710,845,-1927}},
-    {475,"Shanda","SkyExp1Quest",2,{-4722,844,-1949},{-7685,5600,-1440}},
-    {525,"Royal Squad","SkyExp2Quest",1,{7952,5546,-2038},{7679,5607,-1460}},
-    {550,"Royal Soldier","SkyExp2Quest",2,{7952,5546,-2038},{7615,5607,-1455}},
+    {475,"Shanda","SkyExp1Quest",2,{-7859,5544,-381},{-7678,5566,-497}},
+    {525,"Royal Squad","SkyExp2Quest",1,{-7907,5635,-1412},{-7624,5658,-1467}},
+    {550,"Royal Soldier","SkyExp2Quest",2,{-7907,5635,-1412},{-7615,5607,-1455}},
     {625,"Galley Pirate","FountainQuest",1,{5259,38,4050},{5555,39,3960}},
     {650,"Galley Captain","FountainQuest",2,{5259,38,4050},{5670,91,4913}},
     {700,"Raider","Area1Quest",1,{-430,72,1836},{-728,53,2346}},
@@ -1387,6 +1388,20 @@ local quests = {
     {2425,"Snow Demon","CandyQuest1",2,{-1150,20,-14446},{-887,82,-14526}},
     {2450,"Isle Outlaw","TikiQuest1",1,{-16548,61,-173},{-16449,116,-278}},
     {2475,"Island Boy","TikiQuest1",2,{-16548,61,-173},{-16901,84,-193}},
+    {2500,"Sun-kissed Warrior","TikiQuest2",1,{-16541,55,1051},{-16336,106,1127}},
+    {2525,"Isle Champion","TikiQuest2",2,{-16541,55,1051},{-16641,131,1088}},
+    {2550,"Serpent Hunter","TikiQuest3",1,{-16665,105,1580},{-16521,106,1489}},
+    {2575,"Skull Slayer","TikiQuest3",2,{-16665,105,1580},{-16855,122,1478}},
+}
+
+-- Submerged Island is reached through the submarine, not by flying through sea.
+local submergedQuests = {
+    {2600,"Reef Bandit","SubmergedQuest1",1,{10779,-2088,9265},{11019,-2146,9342}},
+    {2625,"Coral Pirate","SubmergedQuest1",2,{10779,-2088,9265},{10809,-2030,9364}},
+    {2650,"Sea Chanter","SubmergedQuest2",1,{10881,-2086,10033},{10671,-2058,10047}},
+    {2675,"Ocean Prophet","SubmergedQuest2",2,{10881,-2086,10033},{11009,-2008,10223}},
+    {2700,"High Disciple","SubmergedQuest3",1,{9640,-1992,9614},{9750,-1967,9753}},
+    {2725,"Grand Devotee","SubmergedQuest3",2,{9640,-1992,9614},{9577,-1928,9936}},
 }
 
 local function point(coords)
@@ -1396,7 +1411,8 @@ end
 local realmSeaCache, realmLastCheck = nil, -math.huge
 local function seaFromWorld(level, root, data)
     local place = game.PlaceId
-    if place == 2753915549 or place == 85211729168715 then return 1 end
+    if place == 2753915549 or place == 85211729168715 or
+       place == 113741252407134 or place == 114279672983750 then return 1 end
     if place == 4442272183 or place == 79091703265657 then return 2 end
     if place == 7449423635 or place == 100117331123089 then return 3 end
 
@@ -1488,21 +1504,34 @@ local function seaFromWorld(level, root, data)
         if nearIsland then
             if level >= 1500 then return 3 end
             if level >= 700 then return 2 end
+            return 1
         end
     end
     return nil
 end
 
 local function questForLevel(level, root)
-    if level > 2499 or level < 700 then return nil, "unsupported" end
+    if level < 1 then return nil, "unsupported" end
     local data
     for i = #quests, 1, -1 do
         if level >= quests[i][1] then data = quests[i]; break end
     end
     if not data then return nil, "unsupported" end
     local sea = seaFromWorld(level, root, data)
-    if sea == 2 and level >= 700 and level < 1500 then return data end
-    if sea == 3 and level >= 1500 then return data end
+    local requiredSea = level < 700 and 1 or level < 1500 and 2 or 3
+    if sea == requiredSea then
+        if level < 10 and player.Team and player.Team.Name == "Marines" then
+            return {1,"Trainee","MarineQuest",1,{-2707,24,2100},{-2705,24,2103}}
+        end
+        if level >= 2600 then
+            -- Do not fly through the ocean to reach the underwater quest giver.
+            if not root or root.Position.Y > -500 then return quests[#quests] end
+            for i = #submergedQuests, 1, -1 do
+                if level >= submergedQuests[i][1] then return submergedQuests[i] end
+            end
+        end
+        return data
+    end
     if not sea then return nil, "unknown" end
     return nil, "wrong_sea"
 end
@@ -1832,6 +1861,40 @@ return function(onStatus)
 
     local function flyTo(token, root, destination, label)
         if not live(token) then return false end
+        if destination.Y < -500 then
+            -- The Submerged Island returns players to the surface if they climb
+            -- too high. Keep movement inside the underwater area.
+            if root.Position.Y > -500 then return false end
+            return tweenTo(token, root, destination, label)
+        end
+        local entrance
+        if destination.X > 50000 and root.Position.X < 50000 then
+            entrance = Vector3.new(61164, 12, 1820)
+        elseif root.Position.X > 50000 and destination.X < 50000 then
+            entrance = Vector3.new(3865, 5, -1926)
+        elseif destination.Y > 5000 and root.Position.Y < 3000 then
+            entrance = Vector3.new(-7895, 5547, -380)
+        elseif destination.Y > 700 and root.Position.Y < 300 then
+            entrance = Vector3.new(-4608, 873, -1668)
+        end
+        if entrance then
+            local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+            local comm = remotes and remotes:FindFirstChild("CommF_")
+            if not comm then return false end
+            status("Đang qua cổng tới đảo nhiệm vụ")
+            local before = root.Position
+            local ok = pcall(function() comm:InvokeServer("requestEntrance", entrance) end)
+            if not ok then return false end
+            for _ = 1, 20 do
+                if not live(token) then return false end
+                if (root.Position - before).Magnitude > 100 then break end
+                task.wait(0.1)
+            end
+            if (root.Position - before).Magnitude < 100 then
+                status("Cổng chưa mở; đang thử lại")
+                return false
+            end
+        end
         if destination.Z > 30000 and
            (root.Position - destination).Magnitude > 20000 then
             local remotes = ReplicatedStorage:FindFirstChild("Remotes")
@@ -1928,6 +1991,26 @@ return function(onStatus)
 
     local function questNpcPosition(data)
         local guess = point(data[5])
+        local guideModule = ReplicatedStorage:FindFirstChild("GuideModule")
+        if guideModule then
+            local ok, guide = pcall(require, guideModule)
+            local list = ok and guide and guide.Data and guide.Data.NPCList
+            if type(list) == "table" then
+                for _, npc in pairs(list) do
+                    if type(npc) == "table" then
+                        local matching = false
+                        for _, value in pairs(npc) do
+                            if value == data[3] then matching = true; break end
+                        end
+                        local position = npc.Position
+                        if matching and (typeof(position) == "CFrame" or
+                            typeof(position) == "Vector3") then
+                            return typeof(position) == "CFrame" and position.Position or position
+                        end
+                    end
+                end
+            end
+        end
         local expected = ({DragonCrewQuest = "Dragon Crew Quest Giver",
             VenomCrewQuest = "Hydra Town Quest Giver"})[data[3]]
         if not expected then return guess end
@@ -1943,6 +2026,30 @@ return function(onStatus)
             end
         end
         return guess
+    end
+
+    local lastSubmarineAttempt = -math.huge
+    local function trySubmerged(token, root)
+        if root.Position.Y < -500 or os.clock() - lastSubmarineAttempt < 60 then return end
+        lastSubmarineAttempt = os.clock()
+        local modules = ReplicatedStorage:FindFirstChild("Modules")
+        local net = modules and modules:FindFirstChild("Net")
+        local worker = net and net:FindFirstChild("RF/SubmarineWorkerSpeak")
+        if not worker then
+            status("Chưa thấy tàu ngầm; tiếp tục nhiệm vụ Tiki")
+            return
+        end
+        local dock = Vector3.new(-16269, 29, 1373)
+        if not flyTo(token, root, dock, "Đang đến tàu ngầm") then return end
+        if not live(token) then return end
+        status("Đang vào đảo dưới biển")
+        pcall(function() worker:InvokeServer("TravelToSubmergedIsland") end)
+        for _ = 1, 30 do
+            if not live(token) then return end
+            if root.Position.Y < -500 then return end
+            task.wait(0.1)
+        end
+        status("Chưa vào được đảo dưới biển; tiếp tục nhiệm vụ Tiki")
     end
 
     local function acceptQuest(token, root, data)
@@ -2303,6 +2410,10 @@ return function(onStatus)
                     local levelValue = dataFolder and dataFolder:FindFirstChild("Level")
                     local data, reason
                     if levelValue then
+                        if levelValue.Value >= 2600 and root.Position.Y > -500 and
+                            seaFromWorld(levelValue.Value, root, quests[#quests]) == 3 then
+                            trySubmerged(token, root)
+                        end
                         data, reason = questForLevel(levelValue.Value, root)
                     else
                         reason = "unknown"
