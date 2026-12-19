@@ -84,7 +84,8 @@ local function createItachiUI(onChange, imageAsset)
         statsEnabled = false, statChoice = "Vo", autoQuest = false,
         autoChest = false, stopRare = true, autoRandom = false,
         autoStore = false, sniperFruit = nil, autoSniper = false,
-        raidName = "Flame", useLowFruit = true, autoRaid = false }
+        raidName = "Flame", useLowFruit = true, autoRaid = false,
+        espFruit = false, espPlayers = true, espMobs = false }
     local weaponNames = { Vo = "VÕ", Kiem = "KIẾM", Sung = "SÚNG", Trai = "TRÁI" }
     local function notify()
         if type(onChange) == "function" then
@@ -97,6 +98,8 @@ local function createItachiUI(onChange, imageAsset)
                 autoStore = state.autoStore, sniperFruit = state.sniperFruit,
                 autoSniper = state.autoSniper, raidName = state.raidName,
                 useLowFruit = state.useLowFruit, autoRaid = state.autoRaid,
+                espFruit = state.espFruit, espPlayers = state.espPlayers,
+                espMobs = state.espMobs,
             })
         end
     end
@@ -182,6 +185,38 @@ local function createItachiUI(onChange, imageAsset)
     })
     corner(panel, 24)
     local rim = stroke(panel, RED, 2, 0.04)
+    -- Fire tongues live beside the clipped panel, so they cannot cover controls.
+    local fire = make("Frame", stage, {
+        Name = "FireBorder", AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = panel.Position, Size = UDim2.fromOffset(686, 686),
+        BackgroundTransparency = 1, BorderSizePixel = 0,
+        Visible = false, ZIndex = 4,
+    })
+    local fireHalo = stroke(fire, Color3.fromRGB(255, 80, 25), 5, 0.55)
+    corner(fire, 34)
+    local flames = {}
+    for side = 1, 4 do
+        for index = 1, 9 do
+            local flame = make("Frame", fire, {
+                BackgroundColor3 = Color3.fromRGB(255, 98, 18),
+                BackgroundTransparency = 0.3, BorderSizePixel = 0,
+                ZIndex = 4,
+            })
+            corner(flame, 12)
+            make("UIGradient", flame, {
+                Color = ColorSequence.new(Color3.fromRGB(255, 42, 24),
+                    Color3.fromRGB(255, 188, 46)),
+                Transparency = NumberSequence.new({
+                    NumberSequenceKeypoint.new(0, 0.12),
+                    NumberSequenceKeypoint.new(1, 0.94),
+                }), Rotation = side <= 2 and 90 or 0,
+            })
+            flames[#flames + 1] = { frame = flame, side = side, index = index }
+        end
+    end
+    bind(panel:GetPropertyChangedSignal("Position"), function()
+        fire.Position = panel.Position
+    end)
     make("UIGradient", panel, {
         Color = ColorSequence.new({
             ColorSequenceKeypoint.new(0, Color3.fromRGB(46, 17, 25)),
@@ -287,7 +322,7 @@ local function createItachiUI(onChange, imageAsset)
     corner(logoMain, 26)
     local title = label(panel, "ITACHIHUB", UDim2.fromOffset(300, 34),
         UDim2.fromOffset(91, 16), 27, WHITE, 16)
-    local subtitle = label(panel, "BLOX FRUITS  •  v2.7", UDim2.fromOffset(195, 18),
+    local subtitle = label(panel, "BLOX FRUITS  •  v2.8", UDim2.fromOffset(195, 18),
         UDim2.fromOffset(94, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
         Position = UDim2.fromOffset(602, 25), Size = UDim2.fromOffset(28, 28),
@@ -679,15 +714,17 @@ local function createItachiUI(onChange, imageAsset)
     label(homePage, "ITACHIHUB  •  BLOX FRUITS", UDim2.fromOffset(296, 25),
         UDim2.fromOffset(222, 225), 13, RED_BRIGHT, 42)
 
-    homeTab.Position, homeTab.Size = UDim2.fromOffset(15, 13), UDim2.fromOffset(83, 32)
-    famTab.Position, famTab.Size = UDim2.fromOffset(104, 13), UDim2.fromOffset(82, 32)
+    homeTab.Position, homeTab.Size = UDim2.fromOffset(15, 13), UDim2.fromOffset(77, 32)
+    famTab.Position, famTab.Size = UDim2.fromOffset(97, 13), UDim2.fromOffset(77, 32)
     sectionTitle.Visible = false
     local otherTab = choiceButton(interior, "✦  FAM KHÁC",
-        UDim2.fromOffset(192, 13), UDim2.fromOffset(142, 32))
+        UDim2.fromOffset(179, 13), UDim2.fromOffset(130, 32))
     local fruitTab = choiceButton(interior, "◆  FRUIT & RAID",
-        UDim2.fromOffset(340, 13), UDim2.fromOffset(255, 32))
-    otherTab.ZIndex, fruitTab.ZIndex = 45, 45
-    for _, tab in ipairs({otherTab, fruitTab}) do
+        UDim2.fromOffset(314, 13), UDim2.fromOffset(171, 32))
+    local espTab = choiceButton(interior, "◉  ESP",
+        UDim2.fromOffset(490, 13), UDim2.fromOffset(105, 32))
+    otherTab.ZIndex, fruitTab.ZIndex, espTab.ZIndex = 45, 45, 45
+    for _, tab in ipairs({otherTab, fruitTab, espTab}) do
         tab.Font = Enum.Font.GothamBlack
         local outline = tab:FindFirstChildOfClass("UIStroke")
         if outline then outline.Color = RED_BRIGHT end
@@ -706,6 +743,7 @@ local function createItachiUI(onChange, imageAsset)
     end
     local otherPage = extraPage("OtherFarmPage")
     local fruitPage = extraPage("FruitRaidPage")
+    local espPage = extraPage("ESPPage")
     local function extraToggle(page, text, y, key)
         local row = make("Frame", page, {
             Position = UDim2.fromOffset(12, y), Size = UDim2.fromOffset(550, 42),
@@ -761,6 +799,15 @@ local function createItachiUI(onChange, imageAsset)
     extraToggle(otherPage, "DỪNG KHI CÓ CHALICE / FIST", 108, "stopRare")
     label(otherPage, "Tìm rương trên các đảo đang tải; tự chuyển đảo khi hết rương.",
         UDim2.fromOffset(495, 42), UDim2.fromOffset(17, 167), 12, MUTED, 42)
+    label(espPage, "ESP • TẦM NHÌN", UDim2.fromOffset(400, 28),
+        UDim2.fromOffset(15, 13), 18, WHITE, 42)
+    extraToggle(espPage, "ESP TRÁI ÁC QUỶ", 55, "espFruit")
+    extraToggle(espPage, "ESP NGƯỜI CHƠI", 106, "espPlayers")
+    extraToggle(espPage, "ESP QUÁI", 157, "espMobs")
+    label(espPage, "TÊN NGƯỜI CHƠI: LUÔN BẬT", UDim2.fromOffset(515, 36),
+        UDim2.fromOffset(17, 220), 13, RED_BRIGHT, 42)
+    label(espPage, "ESP hiển thị đối tượng đang tải trong tầm nhìn.",
+        UDim2.fromOffset(520, 35), UDim2.fromOffset(17, 266), 12, MUTED, 42)
     local fruitDevilTab = choiceButton(fruitPage, "DEVIL FRUIT",
         UDim2.fromOffset(12, 12), UDim2.fromOffset(269, 34))
     local fruitRaidTab = choiceButton(fruitPage, "ĐỘT KÍCH",
@@ -887,12 +934,14 @@ local function createItachiUI(onChange, imageAsset)
         homePage.Visible = home
         otherPage.Visible = tab == "other"
         fruitPage.Visible = tab == "fruit"
+        espPage.Visible = tab == "esp"
         picker.Visible = false
         autoQuestButton.Visible = tab == "fam" and state.mode ~= "level"
         homeTab.BackgroundColor3 = home and RED or RED_DEEP
         famTab.BackgroundColor3 = tab == "fam" and RED or RED_DEEP
         otherTab.BackgroundColor3 = tab == "other" and RED or RED_DEEP
         fruitTab.BackgroundColor3 = tab == "fruit" and RED or RED_DEEP
+        espTab.BackgroundColor3 = tab == "esp" and RED or RED_DEEP
         modeMenu.Visible = false
         countMenu.Visible = false
         statMenu.Visible = false
@@ -904,9 +953,10 @@ local function createItachiUI(onChange, imageAsset)
     bind(famTab.Activated, function() showTab("fam") end)
     bind(otherTab.Activated, function() showTab("other") end)
     bind(fruitTab.Activated, function() showTab("fruit") end)
+    bind(espTab.Activated, function() showTab("esp") end)
     showTab("home")
 
-    local revealButtons = { homeTab, famTab, otherTab, fruitTab }
+    local revealButtons = { homeTab, famTab, otherTab, fruitTab, espTab }
     table.insert(revealButtons, modeSquare)
     table.insert(revealButtons, autoQuestButton)
     table.insert(revealButtons, weaponSquare)
@@ -980,6 +1030,7 @@ local function createItachiUI(onChange, imageAsset)
         panel.Visible = visible
         depth1.Visible = visible
         depth2.Visible = visible
+        fire.Visible = visible
         launcher.Visible = not visible
         if visible then
             panel.Size = UDim2.fromOffset(595, 595)
@@ -1173,7 +1224,7 @@ local function createItachiUI(onChange, imageAsset)
     end
     task.delay(2, playIntro)
 
-    local clock, perfFrames = 0, 0
+    local clock, perfFrames, fireLast = 0, 0, 0
     local perfWindowStart = os.clock()
     bind(RunService.RenderStepped, function(delta)
         if not gui.Parent then return end
@@ -1208,6 +1259,31 @@ local function createItachiUI(onChange, imageAsset)
         art.Position = art.Position:Lerp(UDim2.fromOffset(
             -8 - dx * 8, -8 - dy * 6), math.clamp(delta * 5, 0, 1))
         rim.Transparency = 0.13 + math.sin(clock * 1.9) * 0.09
+        fireHalo.Transparency = 0.48 + math.sin(clock * 5) * 0.13
+        -- Update the perimeter at a low cost; all flames stay behind the panel.
+        if clock - fireLast >= 0.05 then
+            fireLast = clock
+            for _, entry in ipairs(flames) do
+            local index, side = entry.index, entry.side
+            local pulse = math.sin(clock * 8 + index * 1.7 + side)
+            local length = 12 + (pulse + 1) * 5
+            local along = 35 + (index - 1) * 76
+            if side == 1 then
+                entry.frame.Position = UDim2.fromOffset(along, 4 - length * 0.5)
+                entry.frame.Size = UDim2.fromOffset(24, length)
+            elseif side == 2 then
+                entry.frame.Position = UDim2.fromOffset(along, 670 - length * 0.5)
+                entry.frame.Size = UDim2.fromOffset(24, length)
+            elseif side == 3 then
+                entry.frame.Position = UDim2.fromOffset(4 - length * 0.5, along)
+                entry.frame.Size = UDim2.fromOffset(length, 24)
+            else
+                entry.frame.Position = UDim2.fromOffset(670 - length * 0.5, along)
+                entry.frame.Size = UDim2.fromOffset(length, 24)
+            end
+            entry.frame.BackgroundTransparency = 0.27 + (pulse + 1) * 0.12
+            end
+        end
         indicatorHalo.Size = UDim2.fromOffset(
             15 + math.sin(clock * 2.8) * 2,
             15 + math.sin(clock * 2.8) * 2)
@@ -1256,7 +1332,9 @@ local function createItachiUI(onChange, imageAsset)
                 stopRare = state.stopRare, autoRandom = state.autoRandom,
                 autoStore = state.autoStore, sniperFruit = state.sniperFruit,
                 autoSniper = state.autoSniper, raidName = state.raidName,
-                useLowFruit = state.useLowFruit, autoRaid = state.autoRaid }
+                useLowFruit = state.useLowFruit, autoRaid = state.autoRaid,
+                espFruit = state.espFruit, espPlayers = state.espPlayers,
+                espMobs = state.espMobs }
         end,
         setEnabled = function(_, value)
             state.enabled = value == true
@@ -2226,11 +2304,14 @@ return function(onStatus)
                     lastGroup = os.clock()
                 end
                 local now = os.clock()
-                if now - lastAuraShot >= 0.06 and
+                local fruitM1 = weapon == "Trai" or weapon == "Trái"
+                -- A fruit's basic attack is its own M1 input, not the melee
+                -- RegisterHit route used by fighting styles and swords.
+                if not fruitM1 and now - lastAuraShot >= 0.06 and
                     auraAttack(root, target, targetRoot, groupCount, tool) then
                     remoteInUse, lastAuraShot = true, now
                 end
-                local usePhysical = not remoteInUse or
+                local usePhysical = fruitM1 or not remoteInUse or
                     (not auraVerified and now >= auraTrialUntil) or
                     (auraVerified and now - lastProgress > 1.3)
                 if usePhysical and distanceToMob < 13 then
@@ -3179,8 +3260,10 @@ return function(report)
         end
         local distance = (root.Position - enemyRoot.Position).Magnitude
         if distance > 55 then return end
+        local fruitM1 = config.weapon == "Trai" or config.weapon == "Trái"
         local remoteSent = false
-        if now - raidLastShot >= 0.06 then
+        -- Fruit attacks use the equipped fruit's M1 click, never melee hit remotes.
+        if not fruitM1 and now - raidLastShot >= 0.06 then
             remoteSent = raidHit(enemy, enemyRoot, tool)
             if remoteSent then raidLastShot = now end
         end
@@ -3339,8 +3422,200 @@ end
 
 end)()
 
+local createESP = (function()
+-- ESP uses Roblox instances only; it never changes other players or enemies.
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local function createESP()
+    local parent = player:WaitForChild("PlayerGui")
+    if type(gethui) == "function" then
+        local ok, result = pcall(gethui)
+        if ok and typeof(result) == "Instance" then parent = result end
+    end
+    local previous = parent:FindFirstChild("ItachiHubESP")
+    if previous then previous:Destroy() end
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "ItachiHubESP"
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 125
+    gui.Parent = parent
+
+    local config = { espFruit = false, espPlayers = true, espMobs = false }
+    local records = {}
+    local alive = true
+    local fruitCache, lastFruitScan = {}, -math.huge
+    local function remove(object)
+        local record = records[object]
+        if not record then return end
+        if record.box then record.box:Destroy() end
+        if record.billboard then record.billboard:Destroy() end
+        records[object] = nil
+    end
+    local function update(object, part, name, color, boxed, maxDistance, distance)
+        if not part or not part:IsDescendantOf(workspace) then return end
+        local record = records[object]
+        if not record then
+            local billboard = Instance.new("BillboardGui")
+            billboard.Name = "ItachiHubESPLabel"
+            billboard.Size = UDim2.fromOffset(220, 30)
+            billboard.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
+            billboard.AlwaysOnTop = true
+            billboard.LightInfluence = 0
+            billboard.Parent = part
+            local textLabel = Instance.new("TextLabel")
+            textLabel.Size = UDim2.fromScale(1, 1)
+            textLabel.BackgroundColor3 = Color3.fromRGB(10, 8, 14)
+            textLabel.BackgroundTransparency = 0.3
+            textLabel.TextColor3 = color
+            textLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
+            textLabel.TextStrokeTransparency = 0.18
+            textLabel.TextSize = 14
+            textLabel.Font = Enum.Font.GothamBold
+            textLabel.TextTruncate = Enum.TextTruncate.AtEnd
+            textLabel.Parent = billboard
+            local corner = Instance.new("UICorner")
+            corner.CornerRadius = UDim.new(0, 7)
+            corner.Parent = textLabel
+            record = { billboard = billboard, label = textLabel }
+            records[object] = record
+        end
+        record.billboard.Adornee = part
+        if record.billboard.Parent ~= part then record.billboard.Parent = part end
+        record.billboard.MaxDistance = maxDistance
+        record.label.TextColor3 = color
+        record.label.Text = name .. "  •  " .. tostring(math.floor(distance)) .. "m"
+        if boxed and not record.box then
+            local box = Instance.new("Highlight")
+            box.Name = "ItachiHubESPBox"
+            box.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+            box.FillTransparency = 0.83
+            box.OutlineTransparency = 0.08
+            box.Adornee = object:IsA("Tool") and part or object
+            box.Parent = workspace
+            record.box = box
+        elseif not boxed and record.box then
+            record.box:Destroy()
+            record.box = nil
+        end
+        if record.box then
+            record.box.FillColor = color
+            record.box.OutlineColor = color
+        end
+    end
+    local function scan()
+        local root = player.Character and
+            player.Character:FindFirstChild("HumanoidRootPart")
+        local origin = root and root.Position
+        local seen = {}
+        local playerBoxes = 0
+        for _, other in ipairs(Players:GetPlayers()) do
+            if other ~= player and other.Character then
+                local model = other.Character
+                local head = model:FindFirstChild("Head") or
+                    model:FindFirstChild("HumanoidRootPart")
+                local hum = model:FindFirstChildOfClass("Humanoid")
+                if head and hum and hum.Health > 0 then
+                    local distance = origin and (origin - head.Position).Magnitude or 0
+                    seen[model] = true
+                    playerBoxes += 1
+                    update(model, head, other.DisplayName .. " (@" ..
+                        other.Name .. ")", Color3.fromRGB(100, 205, 255),
+                        config.espPlayers and playerBoxes <= 12, 100000, distance)
+                end
+            end
+        end
+        if config.espMobs then
+            local enemies = workspace:FindFirstChild("Enemies")
+            local count = 0
+            if enemies then
+                for _, mob in ipairs(enemies:GetChildren()) do
+                    local part = mob:FindFirstChild("Head") or
+                        mob:FindFirstChild("HumanoidRootPart")
+                    local hum = mob:FindFirstChildOfClass("Humanoid")
+                    if part and hum and hum.Health > 0 then
+                        local distance = origin and (origin - part.Position).Magnitude or 0
+                        if distance <= 900 then
+                            seen[mob] = true
+                            count += 1
+                            update(mob, part, mob.Name,
+                                Color3.fromRGB(255, 97, 100),
+                                count <= 10, 900, distance)
+                            if count >= 80 then break end
+                        end
+                    end
+                end
+            end
+        end
+        if config.espFruit then
+            local count = 0
+            local enemies = workspace:FindFirstChild("Enemies")
+            if os.clock() - lastFruitScan >= 2 then
+                fruitCache = {}
+                lastFruitScan = os.clock()
+                for _, item in ipairs(workspace:GetDescendants()) do
+                    if item:IsA("Tool") and
+                        (item.ToolTip == "Blox Fruit" or
+                        item.Name:lower():find(" fruit", 1, true)) then
+                        fruitCache[#fruitCache + 1] = item
+                    end
+                end
+            end
+            for _, item in ipairs(fruitCache) do
+                if item:IsDescendantOf(workspace) and
+                    not Players:GetPlayerFromCharacter(item.Parent) and
+                    not (enemies and item:IsDescendantOf(enemies)) then
+                    local part = item:FindFirstChild("Handle") or
+                        item:FindFirstChildWhichIsA("BasePart")
+                    if part then
+                        local distance = origin and (origin - part.Position).Magnitude or 0
+                        if distance <= 1600 then
+                            seen[item] = true
+                            count += 1
+                            update(item, part, item.Name,
+                                Color3.fromRGB(255, 217, 79),
+                                count <= 8, 1600, distance)
+                            if count >= 40 then break end
+                        end
+                    end
+                end
+            end
+        end
+        for object in pairs(records) do
+            if not seen[object] then remove(object) end
+        end
+    end
+    task.spawn(function()
+        while alive and gui.Parent do
+            local ok, err = pcall(scan)
+            if not ok then warn("ItachiHub ESP: " .. tostring(err)) end
+            task.wait(0.7)
+        end
+    end)
+    return {
+        setConfig = function(_, state)
+            if state.espFruit == true and not config.espFruit then
+                lastFruitScan = -math.huge
+            end
+            config.espFruit = state.espFruit == true
+            config.espPlayers = state.espPlayers ~= false
+            config.espMobs = state.espMobs == true
+        end,
+        stop = function()
+            alive = false
+            for object in pairs(records) do remove(object) end
+            if gui.Parent then gui:Destroy() end
+        end,
+    }
+end
+
+return createESP
+
+end)()
+
 local farmController
 local extrasController
+local espController
 local menu
 local pendingState
 local statsEnabled, statsChoice, statsGeneration = false, "Vo", 0
@@ -3423,6 +3698,7 @@ local function applyState(state)
     pendingState = state
     applyStats(state)
     if extrasController then extrasController:setConfig(state) end
+    if espController then espController:setConfig(state) end
     if not farmController then return end
     if state.autoChest or state.autoRaid then
         if state.enabled then
@@ -3441,11 +3717,20 @@ local function applyState(state)
             stopRare = state.stopRare, autoRandom = state.autoRandom,
             autoStore = state.autoStore, sniperFruit = state.sniperFruit,
             autoSniper = state.autoSniper, raidName = state.raidName,
-            useLowFruit = state.useLowFruit, autoRaid = state.autoRaid }
+            useLowFruit = state.useLowFruit, autoRaid = state.autoRaid,
+            espFruit = state.espFruit, espPlayers = state.espPlayers,
+            espMobs = state.espMobs }
     end
 end
 
 menu = createUI(applyState, nil)
+local espOk, espResult = pcall(createESP)
+if espOk then
+    espController = espResult
+    if pendingState then espController:setConfig(pendingState) end
+else
+    warn("ItachiHub ESP: " .. tostring(espResult))
+end
 local ok, result = pcall(createFarm, notifyStatus)
 if ok then
     farmController = result
@@ -3477,6 +3762,9 @@ environment.ItachiHubCleanup = function()
     end
     if extrasController and type(extrasController.stop) == "function" then
         pcall(function() extrasController:stop() end)
+    end
+    if espController and type(espController.stop) == "function" then
+        pcall(function() espController:stop() end)
     end
     if menu and type(menu.destroy) == "function" then
         pcall(function() menu:destroy() end)
