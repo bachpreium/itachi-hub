@@ -85,7 +85,8 @@ local function createItachiUI(onChange, imageAsset)
         autoChest = false, stopRare = true, autoRandom = false,
         autoStore = false, sniperFruit = nil, autoSniper = false,
         raidName = "Flame", useLowFruit = true, autoRaid = false,
-        espFruit = false, espPlayers = true, espMobs = false,
+        espFruit = false, espPlayers = false, espMobs = false,
+        espDistance = false,
         autoFortress = false, autoCakeV1 = false,
         autoCakeV2 = false, autoDarkbeard = false }
     local weaponNames = { Vo = "VÕ", Kiem = "KIẾM", Sung = "SÚNG", Trai = "TRÁI" }
@@ -102,6 +103,7 @@ local function createItachiUI(onChange, imageAsset)
                 useLowFruit = state.useLowFruit, autoRaid = state.autoRaid,
                 espFruit = state.espFruit, espPlayers = state.espPlayers,
                 espMobs = state.espMobs,
+                espDistance = state.espDistance,
                 autoFortress = state.autoFortress,
                 autoCakeV1 = state.autoCakeV1,
                 autoCakeV2 = state.autoCakeV2,
@@ -328,7 +330,7 @@ local function createItachiUI(onChange, imageAsset)
     corner(logoMain, 26)
     local title = label(panel, "ITACHIHUB", UDim2.fromOffset(300, 34),
         UDim2.fromOffset(91, 16), 27, WHITE, 16)
-    local subtitle = label(panel, "BLOX FRUITS  •  v2.9", UDim2.fromOffset(195, 18),
+    local subtitle = label(panel, "BLOX FRUITS  •  v3.0", UDim2.fromOffset(195, 18),
         UDim2.fromOffset(94, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
         Position = UDim2.fromOffset(602, 25), Size = UDim2.fromOffset(28, 28),
@@ -721,6 +723,47 @@ local function createItachiUI(onChange, imageAsset)
         UDim2.fromOffset(290, 28), UDim2.fromOffset(222, 171), 16, WHITE, 42)
     label(homePage, "ITACHIHUB  •  BLOX FRUITS", UDim2.fromOffset(296, 25),
         UDim2.fromOffset(222, 225), 13, RED_BRIGHT, 42)
+    local cakeCard = make("Frame", homePage, {
+        Position = UDim2.fromOffset(13, 309), Size = UDim2.fromOffset(554, 57),
+        BackgroundColor3 = Color3.fromRGB(37, 18, 27),
+        BorderSizePixel = 0, ZIndex = 41,
+    })
+    corner(cakeCard, 10)
+    stroke(cakeCard, RED_DEEP, 1, 0.2)
+    label(cakeCard, "KATAKURI • TIẾN ĐỘ MỞ CỔNG", UDim2.fromOffset(370, 24),
+        UDim2.fromOffset(12, 7), 12, WHITE, 42)
+    local cakeValue = label(cakeCard, "…/500", UDim2.fromOffset(145, 24),
+        UDim2.fromOffset(397, 7), 14, RED_BRIGHT, 42)
+    cakeValue.TextXAlignment = Enum.TextXAlignment.Right
+    local cakeTrack = make("Frame", cakeCard, {
+        Position = UDim2.fromOffset(12, 38), Size = UDim2.fromOffset(530, 7),
+        BackgroundColor3 = Color3.fromRGB(72, 35, 45),
+        BorderSizePixel = 0, ZIndex = 42,
+    })
+    corner(cakeTrack, 4)
+    local cakeFill = make("Frame", cakeTrack, {
+        Size = UDim2.fromScale(0, 1), BackgroundColor3 = RED,
+        BorderSizePixel = 0, ZIndex = 43,
+    })
+    corner(cakeFill, 4)
+    label(homePage, "ĐẢO / SỰ KIỆN ĐANG TẢI", UDim2.fromOffset(360, 20),
+        UDim2.fromOffset(17, 372), 11, MUTED, 42)
+    local islandLights = {}
+    local function islandLight(key, name, x, y)
+        local dot = make("Frame", homePage, {
+            Position = UDim2.fromOffset(x, y + 6), Size = UDim2.fromOffset(10, 10),
+            BackgroundColor3 = Color3.fromRGB(242, 71, 82),
+            BorderSizePixel = 0, ZIndex = 42,
+        })
+        corner(dot, 5)
+        label(homePage, name, UDim2.fromOffset(225, 22),
+            UDim2.fromOffset(x + 18, y), 12, WHITE, 42)
+        islandLights[key] = dot
+    end
+    islandLight("mirage", "Mirage", 17, 394)
+    islandLight("frozen", "Frozen • Levi", 294, 394)
+    islandLight("prehistoric", "Prehistoric", 17, 424)
+    islandLight("kitsune", "Kitsune", 294, 424)
 
     homeTab.Position, homeTab.Size = UDim2.fromOffset(15, 13), UDim2.fromOffset(77, 32)
     famTab.Position, famTab.Size = UDim2.fromOffset(97, 13), UDim2.fromOffset(77, 32)
@@ -828,10 +871,11 @@ local function createItachiUI(onChange, imageAsset)
     extraToggle(espPage, "ESP TRÁI ÁC QUỶ", 55, "espFruit")
     extraToggle(espPage, "ESP NGƯỜI CHƠI", 106, "espPlayers")
     extraToggle(espPage, "ESP QUÁI", 157, "espMobs")
-    label(espPage, "TÊN NGƯỜI CHƠI: LUÔN BẬT", UDim2.fromOffset(515, 36),
-        UDim2.fromOffset(17, 220), 13, RED_BRIGHT, 42)
-    label(espPage, "ESP hiển thị đối tượng đang tải trong tầm nhìn.",
-        UDim2.fromOffset(520, 35), UDim2.fromOffset(17, 266), 12, MUTED, 42)
+    extraToggle(espPage, "ESP M • KHOẢNG CÁCH", 208, "espDistance")
+    label(espPage, "Tất cả ESP đều bật/tắt được. ESP M hiện mét tới người chơi",
+        UDim2.fromOffset(540, 35), UDim2.fromOffset(17, 270), 12, MUTED, 42)
+    label(espPage, "và thêm khoảng cách cho ESP trái / quái khi các mục đó bật.",
+        UDim2.fromOffset(540, 35), UDim2.fromOffset(17, 295), 12, MUTED, 42)
     local fruitDevilTab = choiceButton(fruitPage, "DEVIL FRUIT",
         UDim2.fromOffset(12, 12), UDim2.fromOffset(269, 34))
     local fruitRaidTab = choiceButton(fruitPage, "ĐỘT KÍCH",
@@ -1330,6 +1374,21 @@ local function createItachiUI(onChange, imageAsset)
         setStatus = function(_, message)
             if gui.Parent then status.Text = tostring(message or "ItachiHub đã sẵn sàng") end
         end,
+        setHomeTelemetry = function(_, progress, islands)
+            if not gui.Parent then return end
+            if type(progress) == "number" then
+                local amount = math.clamp(math.floor(progress), 0, 500)
+                cakeValue.Text = tostring(amount) .. "/500"
+                cakeFill.Size = UDim2.fromScale(amount / 500, 1)
+            else
+                cakeValue.Text = "…/500"
+                cakeFill.Size = UDim2.fromScale(0, 1)
+            end
+            for key, dot in pairs(islandLights) do
+                dot.BackgroundColor3 = islands and islands[key] and
+                    Color3.fromRGB(58, 231, 125) or Color3.fromRGB(242, 71, 82)
+            end
+        end,
         setBackground = function(_, asset)
             if not gui.Parent then return end
             if type(asset) == "string" and asset ~= "" then
@@ -1372,6 +1431,7 @@ local function createItachiUI(onChange, imageAsset)
                 useLowFruit = state.useLowFruit, autoRaid = state.autoRaid,
                 espFruit = state.espFruit, espPlayers = state.espPlayers,
                 espMobs = state.espMobs,
+                espDistance = state.espDistance,
                 autoFortress = state.autoFortress,
                 autoCakeV1 = state.autoCakeV1,
                 autoCakeV2 = state.autoCakeV2,
@@ -1413,7 +1473,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
-local VirtualUser = game:GetService("VirtualUser")
 local VirtualInputManager = game:GetService("VirtualInputManager")
 
 local player = Players.LocalPlayer
@@ -1961,7 +2020,7 @@ return function(onStatus)
         local distance = (root.Position - destination).Magnitude
         if distance < 3 then return true end
         status(label)
-        local tween = TweenService:Create(root, TweenInfo.new(math.max(distance / 125, 0.12), Enum.EasingStyle.Linear), {
+        local tween = TweenService:Create(root, TweenInfo.new(math.max(distance / 225, 0.10), Enum.EasingStyle.Linear), {
             CFrame = CFrame.new(destination),
         })
         activeTween = tween
@@ -2039,7 +2098,7 @@ return function(onStatus)
             end
         end
         local horizontal = Vector3.new(destination.X, 0, destination.Z) - Vector3.new(root.Position.X, 0, root.Position.Z)
-        local cruise = math.max(65, root.Position.Y + 90, destination.Y + 110)
+        local cruise = math.max(65, root.Position.Y + 45, destination.Y + 60)
         -- Check the crossing at altitude. Hydra Island's new quest NPC is on
         -- the other side of a cliff, so a straight line at ground height traps
         -- the character inside the terrain even with local noclip enabled.
@@ -2047,11 +2106,11 @@ return function(onStatus)
             local params = RaycastParams.new()
             params.FilterType = Enum.RaycastFilterType.Exclude
             params.FilterDescendantsInstances = player.Character and {player.Character} or {}
-            for _ = 1, 5 do
+            for _ = 1, 4 do
                 local start = Vector3.new(root.Position.X, cruise, root.Position.Z)
                 local hit = workspace:Raycast(start, horizontal, params)
                 if not hit then break end
-                cruise += 125
+                cruise += 70
             end
         end
         -- Climb before crossing an island or water, then descend at the target.
@@ -2308,13 +2367,13 @@ return function(onStatus)
         local lastHealth = startHealth
         local lastProgress = os.clock()
         local lastGroup = 0
-        -- Begin above the mob, then move into validated melee range if needed.
-        local hoverOffset = 21
+        -- Keep combat above the mob. Never fall back to visible mouse attacks.
+        local hoverOffset = 28
         local previousPlayerHealth = nil
         local lastAuraCheck = -math.huge
         local lastAuraShot = -math.huge
-        local auraTrialUntil = os.clock() + 1.2
-        local remoteInUse, auraVerified, usedPhysical = false, false, false
+        local lastToolShot = -math.huge
+        local lastHeightAdjust = os.clock()
         visualAttack = true
         while live(token) do
             local character, hum, root = getCharacter()
@@ -2326,7 +2385,7 @@ return function(onStatus)
                 lastAuraCheck = os.clock()
             end
             if previousPlayerHealth and hum.Health < previousPlayerHealth - 0.5 then
-                hoverOffset = math.min(24, hoverOffset + 0.8)
+                hoverOffset = math.min(34, hoverOffset + 1)
                 status("Quái đánh trúng; đang nâng độ cao bay")
             end
             previousPlayerHealth = hum.Health
@@ -2337,7 +2396,6 @@ return function(onStatus)
             end
             local tool = equip(character, hum)
             local distanceToMob = (root.Position - targetRoot.Position).Magnitude
-            local yieldedForInput = false
             if tool and distanceToMob < 55 then
                 if os.clock() - lastGroup >= 0.12 then
                     local amount = gather(target, groupCount)
@@ -2346,63 +2404,32 @@ return function(onStatus)
                 end
                 local now = os.clock()
                 local fruitM1 = weapon == "Trai" or weapon == "Trái"
-                -- A fruit's basic attack is its own M1 input, not the melee
-                -- RegisterHit route used by fighting styles and swords.
-                if not fruitM1 and now - lastAuraShot >= 0.06 and
-                    auraAttack(root, target, targetRoot, groupCount, tool) then
-                    remoteInUse, lastAuraShot = true, now
-                end
-                local usePhysical = fruitM1 or not remoteInUse or
-                    (not auraVerified and now >= auraTrialUntil) or
-                    (auraVerified and now - lastProgress > 1.3)
-                if usePhysical and distanceToMob < 13 then
-                    usedPhysical = true
-                    pcall(function()
-                        local facing = Vector3.new(targetRoot.Position.X,
-                            root.Position.Y, targetRoot.Position.Z)
-                        if (facing - root.Position).Magnitude > 0.1 then
-                            root.CFrame = CFrame.lookAt(root.Position, facing)
-                        end
-                        tool:Activate()
-                    end)
-                    -- Genuine input remains the fallback if the current game
-                    -- rejects the high-altitude combat route.
-                    local camera = workspace.CurrentCamera
-                    if camera then
-                        local screen, visible = camera:WorldToViewportPoint(targetRoot.Position)
-                        local aim = visible and Vector2.new(screen.X, screen.Y)
-                            or camera.ViewportSize * 0.5
-                        local vimDown = pcall(function()
-                            VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
-                                0, true, game, 0)
-                        end)
-                        pcall(function() VirtualUser:Button1Down(aim, camera.CFrame) end)
-                        task.wait(0.02)
-                        yieldedForInput = true
-                        if vimDown then
-                            pcall(function()
-                                VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
-                                    0, false, game, 0)
-                            end)
-                        end
-                        pcall(function() VirtualUser:Button1Up(aim, camera.CFrame) end)
+                -- Melee/sword use the game's hit route. Fruit/gun use the
+                -- equipped tool's M1 activation with upper-body pose suppressed.
+                if fruitM1 or weapon == "Sung" or weapon == "Súng" then
+                    if now - lastToolShot >= 0.1 then
+                        pcall(function() tool:Activate() end)
+                        lastToolShot = now
                     end
+                elseif now - lastAuraShot >= 0.06 and
+                    auraAttack(root, target, targetRoot, groupCount, tool) then
+                    lastAuraShot = now
                 end
             end
             if targetHum.Health < lastHealth then
-                if remoteInUse and not usedPhysical then auraVerified = true end
                 lastHealth = targetHum.Health
                 lastProgress = os.clock()
                 status("Đang đánh " .. data[2] .. " (" .. math.floor(targetHum.Health) .. " máu)")
-            elseif os.clock() - lastProgress > 1 and hoverOffset > 11.5 then
-                if auraVerified then auraVerified = false end
-                hoverOffset = math.max(11.5, hoverOffset - 1.5)
-                lastProgress = os.clock()
-                status("Chưa có sát thương; đang vào sát tầm đánh")
-            elseif os.clock() - lastProgress > 5 then
-                status("Chưa ghi nhận sát thương lên " .. data[2] .. "; kiểm tra vũ khí")
+            elseif os.clock() - lastProgress > 1.5 and
+                os.clock() - lastHeightAdjust > 1.2 and hoverOffset > 20 then
+                hoverOffset = math.max(20, hoverOffset - 2)
+                lastHeightAdjust = os.clock()
+                status("Chưa có sát thương; chỉnh tầm đánh ẩn")
+            elseif os.clock() - lastProgress > 5 and hoverOffset <= 20 then
+                status("Chưa có sát thương đánh ẩn lên " .. data[2] ..
+                    "; kiểm tra vũ khí và tầm đánh")
             end
-            if not yieldedForInput then task.wait(0.02) end
+            task.wait(0.02)
         end
         if generation == token then visualAttack = false end
     end
@@ -2839,7 +2866,6 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local VirtualInputManager = game:GetService("VirtualInputManager")
-local VirtualUser = game:GetService("VirtualUser")
 local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
 
@@ -2918,7 +2944,7 @@ return function(report)
         local distance = (root.Position - destination).Magnitude
         if distance < 5 then return true end
         local tween = TweenService:Create(root,
-            TweenInfo.new(math.max(distance / 145, 0.15), Enum.EasingStyle.Linear),
+            TweenInfo.new(math.max(distance / 225, 0.10), Enum.EasingStyle.Linear),
             {CFrame = CFrame.new(destination)})
         motion = tween
         tween:Play()
@@ -3313,9 +3339,9 @@ return function(report)
         end)
     end
     local raidTarget, raidTargetIsland
-    local raidLastHealth, raidLastDamage, raidHover = nil, 0, 26
+    local raidLastHealth, raidLastDamage, raidHover = nil, 0, 32
     local raidLastShot = -math.huge
-    local raidRemoteVerified, raidUsedPhysical = false, false
+    local raidLastAdjust = 0
     local raidForce, raidHighlight, raidPoseConnection
     local raidPoseCharacter, raidPoseJoints = nil, {}
     local function clearRaidStyle()
@@ -3388,7 +3414,7 @@ return function(report)
             destination.Z - root.Position.Z).Magnitude
         local active = function() return config.autoRaid end
         if horizontal > 70 then
-            local cruise = math.max(root.Position.Y, destination.Y) + 70
+            local cruise = math.max(root.Position.Y, destination.Y) + 45
             if not moveTo(Vector3.new(root.Position.X, cruise, root.Position.Z),
                 active) then return false end
             if not moveTo(Vector3.new(destination.X, cruise, destination.Z),
@@ -3414,9 +3440,9 @@ return function(report)
         end
         if nearest ~= raidTarget then
             raidTarget = nearest
-            raidLastHealth, raidLastDamage, raidHover = nil, os.clock(), 26
+            raidLastHealth, raidLastDamage, raidHover = nil, os.clock(), 32
             raidLastShot = -math.huge
-            raidRemoteVerified, raidUsedPhysical = false, false
+            raidLastAdjust = os.clock()
         end
         return raidTarget
     end
@@ -3437,22 +3463,17 @@ return function(report)
         end
         local now = os.clock()
         if raidLastHealth and enemyHum.Health < raidLastHealth then
-            if not raidUsedPhysical and now - raidLastShot <= 0.35 then
-                raidRemoteVerified = true
-            end
             raidLastDamage = now
             status("Đang đánh " .. enemy.Name .. " • " ..
                 tostring(math.floor(enemyHum.Health)) .. " máu")
-        elseif now - raidLastDamage > 3.5 and raidHover > 8 then
-            raidHover = 8
-            status("Chưa có sát thương; đang chỉnh sát tầm " .. enemy.Name)
-        elseif now - raidLastDamage > 1.25 and raidHover > 10 then
-            raidRemoteVerified = false
-            raidHover = 10
-            status("Chưa có sát thương; đang vào tầm đánh " .. enemy.Name)
-        elseif now - raidLastDamage > 5 then
-            status("Chưa gây sát thương lên " .. enemy.Name ..
-                "; kiểm tra vũ khí đã chọn")
+        elseif now - raidLastDamage > 1.5 and
+            now - raidLastAdjust > 1.2 and raidHover > 20 then
+            raidHover = math.max(20, raidHover - 2)
+            raidLastAdjust = now
+            status("Chưa có sát thương; chỉnh tầm đánh ẩn")
+        elseif now - raidLastDamage > 5 and raidHover <= 20 then
+            status("Chưa có sát thương đánh ẩn lên " .. enemy.Name ..
+                "; kiểm tra vũ khí và tầm đánh")
         end
         raidLastHealth = enemyHum.Health
         local destination = enemyRoot.Position + Vector3.new(0, raidHover, 0)
@@ -3463,39 +3484,15 @@ return function(report)
         end
         local distance = (root.Position - enemyRoot.Position).Magnitude
         if distance > 55 then return end
-        local fruitM1 = config.weapon == "Trai" or config.weapon == "Trái"
-        local remoteSent = false
-        -- Fruit attacks use the equipped fruit's M1 click, never melee hit remotes.
-        if not fruitM1 and now - raidLastShot >= 0.06 then
-            remoteSent = raidHit(enemy, enemyRoot, tool)
-            if remoteSent then raidLastShot = now end
-        end
-        if (raidRemoteVerified or remoteSent) and
-            now - raidLastDamage <= 1.25 then return end
-        if distance >= 13 then return end
-        raidUsedPhysical = true
-        pcall(function()
-            local facing = Vector3.new(enemyRoot.Position.X, root.Position.Y,
-                enemyRoot.Position.Z)
-            root.CFrame = CFrame.lookAt(root.Position, facing)
-            tool:Activate()
-        end)
-        local camera = workspace.CurrentCamera
-        if camera then
-            local screen, visible = camera:WorldToViewportPoint(enemyRoot.Position)
-            local aim = visible and Vector2.new(screen.X, screen.Y) or
-                camera.ViewportSize * 0.5
-            pcall(function()
-                VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
-                    0, true, game, 0)
-            end)
-            pcall(function() VirtualUser:Button1Down(aim, camera.CFrame) end)
-            task.wait(0.02)
-            pcall(function()
-                VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
-                    0, false, game, 0)
-            end)
-            pcall(function() VirtualUser:Button1Up(aim, camera.CFrame) end)
+        local toolM1 = config.weapon == "Trai" or config.weapon == "Trái" or
+            config.weapon == "Sung" or config.weapon == "Súng"
+        if toolM1 then
+            if now - raidLastShot >= 0.1 then
+                pcall(function() tool:Activate() end)
+                raidLastShot = now
+            end
+        elseif now - raidLastShot >= 0.06 and raidHit(enemy, enemyRoot, tool) then
+            raidLastShot = now
         end
     end
     local hadRaid, sawRaidTimer, ignoreOldIsland = false, false, false
@@ -3644,7 +3641,8 @@ local function createESP()
     gui.DisplayOrder = 125
     gui.Parent = parent
 
-    local config = { espFruit = false, espPlayers = true, espMobs = false }
+    local config = { espFruit = false, espPlayers = false,
+        espMobs = false, espDistance = false }
     local records = {}
     local alive = true
     local fruitCache, lastFruitScan = {}, -math.huge
@@ -3687,7 +3685,12 @@ local function createESP()
         if record.billboard.Parent ~= part then record.billboard.Parent = part end
         record.billboard.MaxDistance = maxDistance
         record.label.TextColor3 = color
-        record.label.Text = name .. "  •  " .. tostring(math.floor(distance)) .. "m"
+        if config.espDistance then
+            local meters = tostring(math.floor(distance * 0.28 + 0.5)) .. "m"
+            record.label.Text = name ~= "" and (name .. "  •  " .. meters) or meters
+        else
+            record.label.Text = name
+        end
         if boxed and not record.box then
             local box = Instance.new("Highlight")
             box.Name = "ItachiHubESPBox"
@@ -3713,7 +3716,8 @@ local function createESP()
         local seen = {}
         local playerBoxes = 0
         for _, other in ipairs(Players:GetPlayers()) do
-            if other ~= player and other.Character then
+            if (config.espPlayers or config.espDistance) and
+                other ~= player and other.Character then
                 local model = other.Character
                 local head = model:FindFirstChild("Head") or
                     model:FindFirstChild("HumanoidRootPart")
@@ -3722,8 +3726,9 @@ local function createESP()
                     local distance = origin and (origin - head.Position).Magnitude or 0
                     seen[model] = true
                     playerBoxes += 1
-                    update(model, head, other.DisplayName .. " (@" ..
-                        other.Name .. ")", Color3.fromRGB(100, 205, 255),
+                    local name = config.espPlayers and
+                        (other.DisplayName .. " (@" .. other.Name .. ")") or ""
+                    update(model, head, name, Color3.fromRGB(100, 205, 255),
                         config.espPlayers and playerBoxes <= 12, 100000, distance)
                 end
             end
@@ -3801,8 +3806,9 @@ local function createESP()
                 lastFruitScan = -math.huge
             end
             config.espFruit = state.espFruit == true
-            config.espPlayers = state.espPlayers ~= false
+            config.espPlayers = state.espPlayers == true
             config.espMobs = state.espMobs == true
+            config.espDistance = state.espDistance == true
         end,
         stop = function()
             alive = false
@@ -3943,6 +3949,7 @@ local function applyState(state)
             useLowFruit = state.useLowFruit, autoRaid = state.autoRaid,
             espFruit = state.espFruit, espPlayers = state.espPlayers,
             espMobs = state.espMobs,
+            espDistance = state.espDistance,
             autoFortress = state.autoFortress,
             autoCakeV1 = state.autoCakeV1,
             autoCakeV2 = state.autoCakeV2,
@@ -3981,7 +3988,70 @@ else
     warn("ItachiHub extras: " .. tostring(extraResult))
 end
 
+local telemetryAlive = true
+local islandAliases = {
+    mirage = { "Mirage Island", "MirageIsland", "MysticIsland" },
+    frozen = { "Frozen Dimension", "FrozenDimension", "Frozen Island",
+        "FrozenIsland", "Leviathan" },
+    prehistoric = { "Prehistoric Island", "PrehistoricIsland" },
+    kitsune = { "Kitsune Island", "KitsuneIsland", "Kitsune Shrine" },
+}
+local function islandLoaded(names)
+    for _, name in ipairs(names) do
+        local object = workspace:FindFirstChild(name, true)
+        if object and (object:IsA("Model") or object:IsA("BasePart")) then
+            return true
+        end
+    end
+    return false
+end
+local function thirdSeaLoaded()
+    if game.PlaceId == 7449423635 or game.PlaceId == 100117331123089 then
+        return true
+    end
+    local map = workspace:FindFirstChild("Map")
+    return map and map:FindFirstChild("Boat Castle") ~= nil
+end
+local lastCakeProgress, nextCakeRead = nil, 0
+task.spawn(function()
+    while telemetryAlive do
+        if not thirdSeaLoaded() then lastCakeProgress = nil end
+        if thirdSeaLoaded() and os.clock() >= nextCakeRead then
+            nextCakeRead = os.clock() + 12
+            local remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+            local comm = remotes and remotes:FindFirstChild("CommF_")
+            if comm then
+                local ok, response = pcall(function()
+                    return comm:InvokeServer("CakePrinceSpawner", true)
+                end)
+                if ok and telemetryAlive then
+                    local words = tostring(response):lower()
+                    local remaining = tonumber(words:match("(%d+)%s+more%s+enem")) or
+                        tonumber(words:match("(%d+)%s+enem")) or
+                        tonumber(words:match("(%d+)"))
+                    if remaining and remaining >= 0 and remaining <= 500 then
+                        lastCakeProgress = 500 - remaining
+                    elseif words:find("enough enemies", 1, true) or
+                        (words:find("portal", 1, true) and
+                         words:find("open", 1, true)) then
+                        lastCakeProgress = 500
+                    else
+                        lastCakeProgress = nil
+                    end
+                end
+            end
+        end
+        local islands = {}
+        for key, names in pairs(islandAliases) do
+            islands[key] = islandLoaded(names)
+        end
+        if menu then menu:setHomeTelemetry(lastCakeProgress, islands) end
+        task.wait(4)
+    end
+end)
+
 environment.ItachiHubCleanup = function()
+    telemetryAlive = false
     statsEnabled = false
     statsGeneration += 1
     if farmController and type(farmController.stop) == "function" then
