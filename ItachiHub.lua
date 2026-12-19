@@ -1724,7 +1724,7 @@ return function(onStatus)
         local lastProgress = os.clock()
         local lastGroup = 0
         -- Begin above the mob, then move into validated melee range if needed.
-        local hoverOffset = 8.2
+        local hoverOffset = 10.5
         local previousPlayerHealth = nil
         local lastAuraCheck = -math.huge
         visualAttack = true
@@ -1738,7 +1738,7 @@ return function(onStatus)
                 lastAuraCheck = os.clock()
             end
             if previousPlayerHealth and hum.Health < previousPlayerHealth - 0.5 then
-                hoverOffset = math.min(8.5, hoverOffset + 0.6)
+                hoverOffset = math.min(11, hoverOffset + 0.6)
                 status("Quái đánh trúng; đang nâng độ cao bay")
             end
             previousPlayerHealth = hum.Health
@@ -1748,7 +1748,7 @@ return function(onStatus)
                 if not flyTo(token, root, goal, "Đang bay tới " .. data[2]) then break end
             end
             local tool = equip(character, hum)
-            if tool and (root.Position - targetRoot.Position).Magnitude < 9 then
+            if tool and (root.Position - targetRoot.Position).Magnitude < 13 then
                 if os.clock() - lastGroup >= 0.12 then
                     local amount = gather(target, groupCount)
                     status("Đang gom " .. tostring(amount) .. " quái: " .. data[2])
