@@ -295,16 +295,24 @@ local function createItachiUI(onChange, imageAsset)
         Color = ColorSequence.new(RED, RED_DEEP),
     })
 
+    local homeTab = make("TextButton", interior, {
+        Position = UDim2.fromOffset(15, 13), Size = UDim2.fromOffset(103, 32),
+        BackgroundColor3 = RED, Text = "⌂  HOME", Font = Enum.Font.GothamBlack,
+        TextSize = 13, TextColor3 = WHITE, BorderSizePixel = 0, ZIndex = 45,
+    })
+    corner(homeTab, 8)
+    stroke(homeTab, RED_BRIGHT, 1.2)
     local famTab = make("TextButton", interior, {
-        Position = UDim2.fromOffset(15, 13), Size = UDim2.fromOffset(100, 32),
-        BackgroundColor3 = RED, Text = "FAM", Font = Enum.Font.GothamBlack,
-        TextSize = 14, TextColor3 = WHITE, BorderSizePixel = 0, ZIndex = 12,
+        Position = UDim2.fromOffset(126, 13), Size = UDim2.fromOffset(103, 32),
+        BackgroundColor3 = RED_DEEP, Text = "⚡  FAM", Font = Enum.Font.GothamBlack,
+        TextSize = 13, TextColor3 = WHITE, BorderSizePixel = 0, ZIndex = 45,
     })
     corner(famTab, 8)
     stroke(famTab, RED_BRIGHT, 1.2)
-    label(interior, "AUTO FAM", UDim2.fromOffset(190, 31),
-        UDim2.fromOffset(134, 13), 18, WHITE, 12)
+    local sectionTitle = label(interior, "TRANG CHỦ", UDim2.fromOffset(220, 31),
+        UDim2.fromOffset(246, 13), 18, WHITE, 45)
 
+    local weaponMenu
     local modeNames = {
         level = "Farm Lv", bone = "Farm Bone", katakuri = "Farm Katakuri",
     }
@@ -355,6 +363,7 @@ local function createItachiUI(onChange, imageAsset)
         end)
     end
     local function toggleModeMenu()
+        if weaponMenu then weaponMenu.Visible = false end
         modeMenu.Visible = not modeMenu.Visible
         modeSquare.Text = modeMenu.Visible and "▲" or "▼"
     end
@@ -364,7 +373,6 @@ local function createItachiUI(onChange, imageAsset)
     label(interior, "CHỌN VŨ KHÍ", UDim2.fromOffset(160, 22),
         UDim2.fromOffset(15, 105), 11, MUTED, 12)
 
-    local weaponButtons = {}
     local function choiceButton(parent, text, position, size)
         local button = make("TextButton", parent, {
             Position = position, Size = size,
@@ -378,11 +386,42 @@ local function createItachiUI(onChange, imageAsset)
         return button
     end
     local weaponKeys = { "Vo", "Kiem", "Sung", "Trai" }
+    local weaponSquare = choiceButton(interior, "▼",
+        UDim2.fromOffset(15, 132), UDim2.fromOffset(40, 36))
+    weaponSquare.ZIndex = 23
+    local weaponCurrent = choiceButton(interior, "VÕ   ▾",
+        UDim2.fromOffset(61, 132), UDim2.fromOffset(484, 36))
+    weaponCurrent.ZIndex = 23
+    weaponMenu = make("Frame", interior, {
+        Position = UDim2.fromOffset(15, 172), Size = UDim2.fromOffset(530, 79),
+        BackgroundColor3 = Color3.fromRGB(29, 12, 18),
+        BorderSizePixel = 0, Visible = false, ZIndex = 33,
+    })
+    corner(weaponMenu, 9)
+    stroke(weaponMenu, RED, 1.2)
     for i, key in ipairs(weaponKeys) do
-        weaponButtons[key] = choiceButton(interior, weaponNames[key],
-            UDim2.fromOffset(15 + (i - 1) * 135, 132),
-            UDim2.fromOffset(124, 36))
+        local selectedWeapon = key
+        local option = choiceButton(weaponMenu, weaponNames[key],
+            UDim2.fromOffset(6 + ((i - 1) % 2) * 261,
+                5 + math.floor((i - 1) / 2) * 36),
+            UDim2.fromOffset(255, 32))
+        option.ZIndex = 34
+        bind(option.Activated, function()
+            state.weapon = selectedWeapon
+            weaponCurrent.Text = weaponNames[selectedWeapon] .. "   ▾"
+            weaponMenu.Visible = false
+            weaponSquare.Text = "▼"
+            notify()
+        end)
     end
+    local function toggleWeaponMenu()
+        modeMenu.Visible = false
+        modeSquare.Text = "▼"
+        weaponMenu.Visible = not weaponMenu.Visible
+        weaponSquare.Text = weaponMenu.Visible and "▲" or "▼"
+    end
+    bind(weaponSquare.Activated, toggleWeaponMenu)
+    bind(weaponCurrent.Activated, toggleWeaponMenu)
 
     label(interior, "GOM QUÁI", UDim2.fromOffset(140, 24),
         UDim2.fromOffset(15, 184), 11, MUTED, 12)
@@ -419,6 +458,7 @@ local function createItachiUI(onChange, imageAsset)
     end
     local function toggleCountMenu()
         statMenu.Visible = false
+        weaponMenu.Visible = false
         countMenu.Visible = not countMenu.Visible
     end
     bind(countSquare.Activated, toggleCountMenu)
@@ -456,6 +496,7 @@ local function createItachiUI(onChange, imageAsset)
     end
     local function toggleStatMenu()
         countMenu.Visible = false
+        weaponMenu.Visible = false
         statMenu.Visible = not statMenu.Visible
     end
     bind(statSquare.Activated, toggleStatMenu)
@@ -496,13 +537,7 @@ local function createItachiUI(onChange, imageAsset)
     corner(knob, 100)
 
     local function syncChoices()
-        for key, button in pairs(weaponButtons) do
-            local selected = state.weapon == key
-            tween(button, 0.18, Enum.EasingStyle.Quad, {
-                BackgroundColor3 = selected and RED_DEEP or Color3.fromRGB(44, 25, 34),
-                TextColor3 = selected and RED_BRIGHT or WHITE,
-            })
-        end
+        weaponCurrent.Text = weaponNames[state.weapon] .. "   ▾"
         countSquare.Text = tostring(state.count)
         countCurrent.Text = "GOM " .. tostring(state.count) .. " QUÁI  ▾"
         statCurrent.Text = statNames[state.statChoice]
@@ -519,13 +554,6 @@ local function createItachiUI(onChange, imageAsset)
         farmDescription.Text = state.enabled and "Đang chạy" or "Đang tắt"
         farmDescription.TextColor3 = state.enabled and WHITE or MUTED
     end
-    for key, button in pairs(weaponButtons) do
-        bind(button.Activated, function()
-            state.weapon = key
-            syncChoices()
-            notify()
-        end)
-    end
     bind(farm.Activated, function()
         state.enabled = not state.enabled
         syncChoices()
@@ -533,11 +561,105 @@ local function createItachiUI(onChange, imageAsset)
     end)
     syncChoices()
 
-    local revealButtons = { famTab }
-    table.insert(revealButtons, modeSquare)
-    for _, key in ipairs(weaponKeys) do
-        table.insert(revealButtons, weaponButtons[key])
+    local homePage = make("Frame", interior, {
+        Name = "HomePage", Position = UDim2.fromOffset(15, 52),
+        Size = UDim2.fromOffset(530, 313), BackgroundColor3 = Color3.fromRGB(20, 10, 16),
+        BorderSizePixel = 0, ZIndex = 40,
+    })
+    corner(homePage, 14)
+    stroke(homePage, RED_DEEP, 1.5)
+    make("UIGradient", homePage, {
+        Color = ColorSequence.new(Color3.fromRGB(38, 13, 22),
+            Color3.fromRGB(11, 8, 13)), Rotation = 25,
+    })
+    local avatarCard = make("Frame", homePage, {
+        Position = UDim2.fromOffset(13, 13), Size = UDim2.fromOffset(182, 286),
+        BackgroundColor3 = Color3.fromRGB(29, 16, 23), BorderSizePixel = 0, ZIndex = 41,
+    })
+    corner(avatarCard, 12)
+    stroke(avatarCard, RED, 1, 0.2)
+    local avatar = make("ImageLabel", avatarCard, {
+        Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(162, 225),
+        BackgroundColor3 = Color3.fromRGB(12, 9, 13), BorderSizePixel = 0,
+        ScaleType = Enum.ScaleType.Fit, ZIndex = 42,
+    })
+    corner(avatar, 9)
+    label(avatarCard, player.DisplayName, UDim2.fromOffset(162, 25),
+        UDim2.fromOffset(10, 240), 14, WHITE, 42)
+    label(avatarCard, "@" .. player.Name, UDim2.fromOffset(162, 17),
+        UDim2.fromOffset(10, 264), 10, MUTED, 42)
+    task.spawn(function()
+        local ok, asset = pcall(function()
+            return Players:GetUserThumbnailAsync(player.UserId,
+                Enum.ThumbnailType.AvatarThumbnail, Enum.ThumbnailSize.Size420x420)
+        end)
+        if ok and gui.Parent then avatar.Image = asset end
+    end)
+    local function homeCard(y, heading, detail)
+        local card = make("Frame", homePage, {
+            Position = UDim2.fromOffset(209, y), Size = UDim2.fromOffset(308, 61),
+            BackgroundColor3 = Color3.fromRGB(43, 19, 29), BorderSizePixel = 0,
+            ZIndex = 41,
+        })
+        corner(card, 10)
+        stroke(card, Color3.fromRGB(106, 33, 48), 1, 0.25)
+        label(card, heading, UDim2.fromOffset(190, 25),
+            UDim2.fromOffset(12, 8), 14, WHITE, 42)
+        label(card, detail, UDim2.fromOffset(250, 19),
+            UDim2.fromOffset(12, 34), 10, MUTED, 42)
+        local badge = label(card, "● BẬT SẴN", UDim2.fromOffset(89, 20),
+            UDim2.fromOffset(211, 9), 10, Color3.fromRGB(68, 239, 132), 42)
+        badge.TextXAlignment = Enum.TextXAlignment.Right
     end
+    homeCard(13, "ĐÁNH NHANH", "Hoạt động khi Auto Fam chạy")
+    homeCard(83, "GOM QUÁI", "Theo số lượng đã chọn ở tab Fam")
+    local homePerf = label(homePage, "FPS  --     PING  -- ms",
+        UDim2.fromOffset(290, 28), UDim2.fromOffset(222, 171), 16, WHITE, 42)
+    label(homePage, "ITACHIHUB  •  BLOX FRUITS", UDim2.fromOffset(296, 25),
+        UDim2.fromOffset(222, 225), 13, RED_BRIGHT, 42)
+    local perfPill = make("Frame", stage, {
+        AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 19),
+        Size = UDim2.fromOffset(175, 33), BackgroundColor3 = DARK,
+        BorderSizePixel = 0, ZIndex = 30,
+    })
+    corner(perfPill, 12)
+    stroke(perfPill, RED_DEEP, 1, 0.2)
+    local perfLabel = label(perfPill, "●  -- FPS  •  -- ms",
+        UDim2.fromOffset(162, 25), UDim2.fromOffset(8, 4), 11, WHITE, 31)
+    local function layoutTopBars()
+        local camera = workspace.CurrentCamera
+        local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
+        local compact = viewport.X < 1050
+        top.Size = UDim2.fromOffset(compact and 380 or 490, 42)
+        topShadow.Size = UDim2.fromOffset(compact and 380 or 490, 42)
+        status.Size = UDim2.fromOffset(compact and 325 or 436, 28)
+    end
+    layoutTopBars()
+    if workspace.CurrentCamera then
+        bind(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"), layoutTopBars)
+    end
+
+    local function showTab(tab)
+        local home = tab == "home"
+        homePage.Visible = home
+        homeTab.BackgroundColor3 = home and RED or RED_DEEP
+        famTab.BackgroundColor3 = home and RED_DEEP or RED
+        sectionTitle.Text = home and "TRANG CHỦ" or "AUTO FAM"
+        modeMenu.Visible = false
+        countMenu.Visible = false
+        statMenu.Visible = false
+        weaponMenu.Visible = false
+        modeSquare.Text = "▼"
+        weaponSquare.Text = "▼"
+    end
+    bind(homeTab.Activated, function() showTab("home") end)
+    bind(famTab.Activated, function() showTab("fam") end)
+    showTab("home")
+
+    local revealButtons = { homeTab, famTab }
+    table.insert(revealButtons, modeSquare)
+    table.insert(revealButtons, weaponSquare)
+    table.insert(revealButtons, weaponCurrent)
     table.insert(revealButtons, countSquare)
     table.insert(revealButtons, countCurrent)
     table.insert(revealButtons, statSquare)
@@ -669,6 +791,8 @@ local function createItachiUI(onChange, imageAsset)
             modeSquare.Text = "▼"
             countMenu.Visible = false
             statMenu.Visible = false
+            weaponMenu.Visible = false
+            weaponSquare.Text = "▼"
         end
     end
     bind(close.Activated, function() showMenu(false) end)
@@ -734,10 +858,22 @@ local function createItachiUI(onChange, imageAsset)
     end
     showMenu(true)
 
-    local clock = 0
+    local clock, perfElapsed, perfFrames = 0, 0, 0
+    local perfReady = false
     bind(RunService.RenderStepped, function(delta)
         if not gui.Parent then return end
         clock += math.min(delta, 0.1)
+        perfElapsed += delta
+        perfFrames += 1
+        if not perfReady or perfElapsed >= 0.6 then
+            local fps = math.floor(perfFrames / math.max(perfElapsed, 0.001) + 0.5)
+            local ok, ping = pcall(function() return player:GetNetworkPing() end)
+            local ms = ok and math.floor(ping * 1000 + 0.5) or 0
+            perfLabel.Text = "●  " .. fps .. " FPS  •  " .. ms .. " ms"
+            homePerf.Text = "FPS  " .. fps .. "     PING  " .. ms .. " ms"
+            perfReady = true
+            perfElapsed, perfFrames = 0, 0
+        end
         local spin = (clock * 95) % 360
         logoMain.Rotation = spin
         logoLauncher.Rotation = spin
@@ -1175,7 +1311,7 @@ return function(onStatus)
     local originalCollision = {}
     local poseCharacter, poseJoints, visualAttack = nil, {}, false
     local lastStatus, confirmedQuest = nil, nil
-    local auraCharacter = nil
+    local auraCharacter, auraLastAttempt = nil, -math.huge
     local weapon, groupCount, farmMode = "Võ", 1, "level"
     local lastCakeCheck, cakePortalOpen = -math.huge, false
 
@@ -1212,12 +1348,28 @@ return function(onStatus)
     end
 
     local function ensureAura(character)
-        if auraCharacter == character then return end
-        auraCharacter = character
-        if character:FindFirstChild("HasBuso") or character:HasTag("Buso") then return end
-        local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-        local comm = remotes and remotes:FindFirstChild("CommF_")
-        if comm then pcall(function() comm:InvokeServer("Buso") end) end
+        if auraCharacter ~= character then
+            auraCharacter, auraLastAttempt = character, -math.huge
+        end
+        if character:FindFirstChild("HasBuso") or
+            os.clock() - auraLastAttempt < 8 then return end
+        auraLastAttempt = os.clock()
+        status("Đang bật Aura bằng phím J")
+        local pressed = pcall(function()
+            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.J, false, game)
+        end)
+        if pressed then
+            task.wait(0.06)
+            pcall(function()
+                VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.J, false, game)
+            end)
+            task.wait(0.5)
+        end
+        if not character:FindFirstChild("HasBuso") then
+            local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+            local comm = remotes and remotes:FindFirstChild("CommF_")
+            if comm then pcall(function() comm:InvokeServer("Buso") end) end
+        end
     end
 
     local function cleanupMotion()
@@ -1495,18 +1647,22 @@ return function(onStatus)
         local lastHealth = startHealth
         local lastProgress = os.clock()
         local lastGroup = 0
-        -- Melee hits are validated at short range; hovering 12 studs above
-        -- an Archer lets it shoot us while our Electric M1 cannot connect.
-        local hoverOffset = 5.5
+        -- Begin above the mob, then move into validated melee range if needed.
+        local hoverOffset = 7.5
         local previousPlayerHealth = nil
+        local lastAuraCheck = -math.huge
         visualAttack = true
         while live(token) do
             local character, hum, root = getCharacter()
             targetHum, targetRoot = aliveEnemy(target, data[2])
             if not character or not targetHum then break end
             styleCharacter(character, root)
+            if os.clock() - lastAuraCheck >= 2 then
+                ensureAura(character)
+                lastAuraCheck = os.clock()
+            end
             if previousPlayerHealth and hum.Health < previousPlayerHealth - 0.5 then
-                hoverOffset = math.min(8, hoverOffset + 1)
+                hoverOffset = math.min(9, hoverOffset + 1)
                 status("Quái đánh trúng; đang nâng độ cao bay")
             end
             previousPlayerHealth = hum.Health
@@ -1556,7 +1712,7 @@ return function(onStatus)
                 lastHealth = targetHum.Health
                 lastProgress = os.clock()
                 status("Đang đánh " .. data[2] .. " (" .. math.floor(targetHum.Health) .. " máu)")
-            elseif os.clock() - lastProgress > 3 and hoverOffset > 3.5 then
+            elseif os.clock() - lastProgress > 2.5 and hoverOffset > 3.5 then
                 hoverOffset = math.max(3.5, hoverOffset - 1)
                 lastProgress = os.clock()
                 status("Chưa có sát thương; đang vào sát tầm đánh")
@@ -1725,6 +1881,7 @@ return function(onStatus)
             generation += 1
             confirmedQuest = nil
             auraCharacter = nil
+            auraLastAttempt = -math.huge
             cleanupMotion()
             status("Auto fam đã tắt")
             return
