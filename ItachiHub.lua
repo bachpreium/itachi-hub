@@ -287,7 +287,7 @@ local function createItachiUI(onChange, imageAsset)
     corner(logoMain, 26)
     local title = label(panel, "ITACHIHUB", UDim2.fromOffset(300, 34),
         UDim2.fromOffset(91, 16), 27, WHITE, 16)
-    local subtitle = label(panel, "BLOX FRUITS  •  v2.2", UDim2.fromOffset(195, 18),
+    local subtitle = label(panel, "BLOX FRUITS  •  v2.3", UDim2.fromOffset(195, 18),
         UDim2.fromOffset(94, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
         Position = UDim2.fromOffset(602, 25), Size = UDim2.fromOffset(28, 28),
@@ -2435,13 +2435,18 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local VirtualInputManager = game:GetService("VirtualInputManager")
+local VirtualUser = game:GetService("VirtualUser")
+local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
 
 return function(report)
     local config, alive = {}, true
     local motion
     local paymentFruitTool
+    local lastStatusText
     local function status(text, turnedOff)
+        if text == lastStatusText and not turnedOff then return end
+        lastStatusText = text
         if type(report) == "function" then report(text, turnedOff) end
     end
     local function comm()
@@ -2673,6 +2678,7 @@ return function(report)
         end
     end)
     local nextChip = 0
+    local raidWaitingUntil = 0
     local lastSeaTravel = -math.huge
     local missingRaidButton = 0
     local function lowFruit(remote)
@@ -2697,21 +2703,25 @@ return function(report)
                 if type(fruit) == "table" then prices[fruit.Name] = tonumber(fruit.Price) end
             end
         end
-        local choice, cheapest = nil, math.huge
+        local choice, cheapest, storedCount = nil, math.huge, 0
         for _, item in pairs(inventory) do
             if type(item) == "table" and
                 (item.Type == nil or item.Type == "Blox Fruit") then
+                storedCount += 1
                 local name = item.StorageKey or item.Name
-                local price = prices[name]
+                local price = prices[name] or tonumber(item.Price)
                 if price and price < 1000000 and price < cheapest then
                     choice, cheapest = name, price
                 end
             end
         end
         if not choice then
-            status("Không có trái trong kho dưới 1 triệu Beli để đổi chip")
+            status("Đã kiểm tra " .. storedCount ..
+                " trái trong kho; không có trái xác minh dưới 1 triệu Beli")
             return false
         end
+        status("Đang lấy trái " .. choice .. " giá " ..
+            tostring(cheapest) .. " Beli từ kho")
         local loaded, answer = pcall(function()
             return remote:InvokeServer("LoadFruit", choice)
         end)
@@ -2720,21 +2730,26 @@ return function(report)
             status("Không lấy được trái " .. choice .. " từ kho")
             return false
         end
-        task.wait(0.6)
         local model, _, hum = character()
         local backpack = player:FindFirstChildOfClass("Backpack")
         local alias = choice:match(":%s*(.+)$") or choice:match("^([^-]+)") or choice
         local function matchingTool(pool)
             if not pool then return nil end
             for _, item in ipairs(pool:GetChildren()) do
-                if item:IsA("Tool") and item.ToolTip == "Blox Fruit" and
+                if item:IsA("Tool") and
                     (item:GetAttribute("OriginalName") == choice or
-                    item.Name:find(alias, 1, true)) then
+                    (item.Name:find(alias, 1, true) and
+                    (item.ToolTip == "Blox Fruit" or item:FindFirstChild("Fruit")))) then
                     return item
                 end
             end
         end
-        local tool = matchingTool(model) or matchingTool(backpack)
+        local tool
+        for _ = 1, 12 do
+            tool = matchingTool(model) or matchingTool(backpack)
+            if tool or not config.autoRaid then break end
+            task.wait(0.2)
+        end
         if not tool then
             status("Trái dưới 1 triệu chưa ra túi; không mua chip bằng trái")
             return false
@@ -2816,6 +2831,7 @@ return function(report)
             status("Trình chạy cần fireclickdetector để mở raid")
             return
         end
+        raidWaitingUntil = os.clock() + 12
         status("Đã thử mở raid " .. tostring(config.raidName))
     end
     local function raidHit(enemy, part, tool)
@@ -2855,6 +2871,173 @@ return function(report)
         end
         return false
     end
+    local raidTarget, raidTargetIsland
+    local raidLastHealth, raidLastDamage, raidHover = nil, 0, 18
+    local raidForce, raidHighlight, raidPoseConnection
+    local raidPoseCharacter, raidPoseJoints = nil, {}
+    local function clearRaidStyle()
+        if raidForce then raidForce:Destroy(); raidForce = nil end
+        if raidHighlight then raidHighlight:Destroy(); raidHighlight = nil end
+        if raidPoseConnection then raidPoseConnection:Disconnect(); raidPoseConnection = nil end
+        raidPoseCharacter, raidPoseJoints = nil, {}
+    end
+    local function styleRaid(model, root)
+        if not raidForce or raidForce.Parent ~= root then
+            if raidForce then raidForce:Destroy() end
+            raidForce = Instance.new("BodyVelocity")
+            raidForce.Name = "ItachiHubRaidHover"
+            raidForce.MaxForce = Vector3.new(0, 1e8, 0)
+            raidForce.Velocity = Vector3.zero
+            raidForce.Parent = root
+        end
+        if not raidHighlight or raidHighlight.Parent ~= model then
+            if raidHighlight then raidHighlight:Destroy() end
+            raidHighlight = Instance.new("Highlight")
+            raidHighlight.Name = "ItachiHubRaidAura"
+            raidHighlight.FillColor = Color3.fromRGB(235, 15, 38)
+            raidHighlight.OutlineColor = Color3.fromRGB(255, 94, 94)
+            raidHighlight.FillTransparency = 0.2
+            raidHighlight.Parent = model
+        end
+        if not raidPoseConnection then
+            raidPoseConnection = RunService.PreSimulation:Connect(function()
+                if not alive or not config.autoRaid or not raidTarget then return end
+                local current = player.Character
+                if current ~= raidPoseCharacter then
+                    raidPoseCharacter, raidPoseJoints = current, {}
+                    if current then
+                        for _, joint in ipairs(current:GetDescendants()) do
+                            if joint:IsA("Motor6D") then
+                                local name = string.lower(joint.Name)
+                                if name:find("shoulder", 1, true) or
+                                   name:find("elbow", 1, true) or
+                                   name:find("wrist", 1, true) then
+                                    table.insert(raidPoseJoints, joint)
+                                end
+                            end
+                        end
+                    end
+                end
+                for _, joint in ipairs(raidPoseJoints) do
+                    if joint.Parent then joint.Transform = CFrame.identity end
+                end
+            end)
+        end
+    end
+    local function livingRaidEnemy(enemy)
+        if not enemy or not enemy.Parent then return nil end
+        local part = enemy:FindFirstChild("HumanoidRootPart")
+        local hum = enemy:FindFirstChildOfClass("Humanoid")
+        if part and hum and hum.Health > 0 then return hum, part end
+    end
+    local function raidActive()
+        if player:GetAttribute("IslandRaiding") == true then return true end
+        local gui = player:FindFirstChildOfClass("PlayerGui")
+        local main = gui and gui:FindFirstChild("Main")
+        local timer = main and (main:FindFirstChild("RaidTimer", true) or
+            main:FindFirstChild("Timer"))
+        return timer and timer:IsA("GuiObject") and timer.Visible == true
+    end
+    local function flyRaidTo(destination)
+        local _, root = character()
+        if not root then return false end
+        local horizontal = Vector3.new(destination.X - root.Position.X, 0,
+            destination.Z - root.Position.Z).Magnitude
+        local active = function() return config.autoRaid end
+        if horizontal > 70 then
+            local cruise = math.max(root.Position.Y, destination.Y) + 55
+            if not moveTo(Vector3.new(root.Position.X, cruise, root.Position.Z),
+                active) then return false end
+            if not moveTo(Vector3.new(destination.X, cruise, destination.Z),
+                active) then return false end
+        end
+        return moveTo(destination, active)
+    end
+    local function chooseRaidEnemy(island, root, enemies)
+        if raidTargetIsland ~= island.Name then raidTarget = nil end
+        raidTargetIsland = island.Name
+        local currentHum, currentRoot = livingRaidEnemy(raidTarget)
+        if currentHum and
+            (currentRoot.Position - island.Position).Magnitude < 350 then
+            return raidTarget
+        end
+        local nearest, distance = nil, math.huge
+        for _, enemy in ipairs(enemies:GetChildren()) do
+            local hum, part = livingRaidEnemy(enemy)
+            if hum and (part.Position - island.Position).Magnitude < 350 then
+                local d = (part.Position - root.Position).Magnitude
+                if d < distance then nearest, distance = enemy, d end
+            end
+        end
+        if nearest ~= raidTarget then
+            raidTarget = nearest
+            raidLastHealth, raidLastDamage, raidHover = nil, os.clock(), 18
+        end
+        return raidTarget
+    end
+    local function engageRaidEnemy(enemy)
+        local model, root, hum = character()
+        local enemyHum, enemyRoot = livingRaidEnemy(enemy)
+        if not model or not root or not hum or not enemyHum then return end
+        styleRaid(model, root)
+        local tool = selectedRaidTool()
+        if not tool then
+            status("Không tìm thấy vũ khí đã chọn ở tab Fam")
+            return
+        end
+        if tool.Parent ~= model then pcall(function() hum:EquipTool(tool) end) end
+        if tool.Parent ~= model then
+            status("Chưa cầm được vũ khí đã chọn ở tab Fam")
+            return
+        end
+        local now = os.clock()
+        if raidLastHealth and enemyHum.Health < raidLastHealth then
+            raidLastDamage = now
+            status("Đang đánh " .. enemy.Name .. " • " ..
+                tostring(math.floor(enemyHum.Health)) .. " máu")
+        elseif now - raidLastDamage > 1.25 and raidHover > 11.5 then
+            raidHover = 11.5
+            status("Chưa có sát thương; đang vào tầm đánh " .. enemy.Name)
+        elseif now - raidLastDamage > 5 then
+            status("Chưa gây sát thương lên " .. enemy.Name ..
+                "; kiểm tra vũ khí đã chọn")
+        end
+        raidLastHealth = enemyHum.Health
+        local destination = enemyRoot.Position + Vector3.new(0, raidHover, 0)
+        if (root.Position - destination).Magnitude > 6 then
+            status("Đang bay tới " .. enemy.Name)
+            flyRaidTo(destination)
+            return
+        end
+        local distance = (root.Position - enemyRoot.Position).Magnitude
+        if distance > 55 then return end
+        local remoteSent = raidHit(enemy, enemyRoot, tool)
+        if remoteSent and now - raidLastDamage <= 1.25 then return end
+        if distance >= 13 then return end
+        pcall(function()
+            local facing = Vector3.new(enemyRoot.Position.X, root.Position.Y,
+                enemyRoot.Position.Z)
+            root.CFrame = CFrame.lookAt(root.Position, facing)
+            tool:Activate()
+        end)
+        local camera = workspace.CurrentCamera
+        if camera then
+            local screen, visible = camera:WorldToViewportPoint(enemyRoot.Position)
+            local aim = visible and Vector2.new(screen.X, screen.Y) or
+                camera.ViewportSize * 0.5
+            pcall(function()
+                VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
+                    0, true, game, 0)
+            end)
+            pcall(function() VirtualUser:Button1Down(aim, camera.CFrame) end)
+            task.wait(0.02)
+            pcall(function()
+                VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
+                    0, false, game, 0)
+            end)
+            pcall(function() VirtualUser:Button1Up(aim, camera.CFrame) end)
+        end
+    end
     task.spawn(function()
         while alive do
             if config.autoRaid then ensureRaidAura() end
@@ -2872,54 +3055,18 @@ return function(report)
                     local _, root, hum = character()
                     local enemies = workspace:FindFirstChild("Enemies")
                     if root and hum and enemies then
-                        local nearest, distance = nil, math.huge
-                        for _, enemy in ipairs(enemies:GetChildren()) do
-                            local part = enemy:FindFirstChild("HumanoidRootPart")
-                            local enemyHum = enemy:FindFirstChildOfClass("Humanoid")
-                            if part and enemyHum and enemyHum.Health > 0 then
-                                local d = (part.Position - island.Position).Magnitude
-                                if d < 350 and d < distance then nearest, distance = enemy, d end
-                            end
-                        end
-                        if nearest then
-                            local part = nearest:FindFirstChild("HumanoidRootPart")
-                            status("Đang đánh quái raid: " .. nearest.Name)
-                            if part and (root.Position - part.Position).Magnitude > 45 then
-                                moveTo(part.Position + Vector3.new(0, 14, 0),
-                                    function() return config.autoRaid end)
-                            end
-                            local tool = selectedRaidTool()
-                            if not tool then
-                                status("Không tìm thấy vũ khí " ..
-                                    tostring(config.weapon or "Võ") .. " đã chọn ở tab Fam")
-                            else
-                                if tool.Parent ~= player.Character then
-                                    pcall(function() hum:EquipTool(tool) end)
-                                end
-                                if tool.Parent ~= player.Character then
-                                    status("Chưa cầm được vũ khí đã chọn ở tab Fam")
-                                    tool = nil
-                                end
-                            end
-                            if part and tool and not raidHit(nearest, part, tool) then
-                                pcall(function() tool:Activate() end)
-                                local camera = workspace.CurrentCamera
-                                local screen, visible = camera and
-                                    camera:WorldToViewportPoint(part.Position)
-                                local aimX = visible and screen.X or 0
-                                local aimY = visible and screen.Y or 0
-                                pcall(function() VirtualInputManager:SendMouseButtonEvent(
-                                    aimX, aimY, 0, true, game, 0) end)
-                                task.wait(0.03)
-                                pcall(function() VirtualInputManager:SendMouseButtonEvent(
-                                    aimX, aimY, 0, false, game, 0) end)
-                            end
+                        local target = chooseRaidEnemy(island, root, enemies)
+                        if target then
+                            engageRaidEnemy(target)
                         elseif (root.Position - island.Position).Magnitude > 35 then
                             status("Đang đến " .. island.Name .. " trong raid")
-                            moveTo(island.Position + Vector3.new(0, 14, 0),
-                                function() return config.autoRaid end)
+                            flyRaidTo(island.Position + Vector3.new(0, 18, 0))
+                        else
+                            status("Đang chờ quái ở " .. island.Name)
                         end
                     end
+                elseif raidActive() or os.clock() < raidWaitingUntil then
+                    status("Raid đang tải đảo tiếp theo")
                 elseif remote and os.clock() >= nextChip then
                     nextChip = os.clock() + 8
                     if not toolNamed("Special Microchip") then
@@ -2954,7 +3101,7 @@ return function(report)
                     if toolNamed("Special Microchip") then startRaid() end
                 end
             end
-            task.wait(0.15)
+            task.wait(0.08)
         end
     end)
     return {
@@ -2963,10 +3110,15 @@ return function(report)
             if not config.autoChest and not config.autoRaid and motion then
                 motion:Cancel(); motion = nil
             end
+            if not config.autoRaid then
+                raidTarget, raidTargetIsland, raidLastHealth = nil, nil, nil
+                clearRaidStyle()
+            end
         end,
         stop = function()
             alive = false
             if motion then motion:Cancel() end
+            clearRaidStyle()
         end,
     }
 end
