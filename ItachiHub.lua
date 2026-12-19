@@ -921,21 +921,20 @@ local function createItachiUI(onChange, imageAsset)
     end
     task.delay(2, playIntro)
 
-    local clock, perfElapsed, perfFrames = 0, 0, 0
-    local perfReady = false
+    local clock, perfFrames = 0, 0
+    local perfWindowStart = os.clock()
     bind(RunService.RenderStepped, function(delta)
         if not gui.Parent then return end
         clock += math.min(delta, 0.1)
-        perfElapsed += delta
         perfFrames += 1
-        if not perfReady or perfElapsed >= 0.6 then
-            local fps = math.floor(perfFrames / math.max(perfElapsed, 0.001) + 0.5)
+        local perfElapsed = os.clock() - perfWindowStart
+        if perfElapsed >= 0.75 then
+            local fps = string.format("%.1f", perfFrames / perfElapsed)
             local ok, ping = pcall(function() return player:GetNetworkPing() end)
             local ms = ok and math.floor(ping * 1000 + 0.5) or 0
             perfLabel.Text = "●  " .. fps .. " FPS  •  " .. ms .. " ms"
             homePerf.Text = "FPS  " .. fps .. "     PING  " .. ms .. " ms"
-            perfReady = true
-            perfElapsed, perfFrames = 0, 0
+            perfWindowStart, perfFrames = os.clock(), 0
         end
         local spin = (clock * 95) % 360
         logoMain.Rotation = spin
@@ -1716,6 +1715,73 @@ return function(onStatus)
         return false
     end
 
+    -- Use the game's combat route only when its current flags expose a
+    -- supported signature. A remote call is never treated as proof of damage;
+    -- the target's Humanoid.Health below decides whether to stay this high.
+    local combatRoute, combatAttack, combatHit, combatSender = nil, nil, nil, nil
+    local lastCombatProbe = -math.huge
+    local function probeCombatRoute()
+        if combatRoute then return true end
+        if os.clock() - lastCombatProbe < 5 then return false end
+        lastCombatProbe = os.clock()
+        local modules = ReplicatedStorage:FindFirstChild("Modules")
+        local net = modules and modules:FindFirstChild("Net")
+        local flagsModule = modules and modules:FindFirstChild("Flags")
+        local attack = net and net:FindFirstChild("RE/RegisterAttack")
+        local hit = net and net:FindFirstChild("RE/RegisterHit")
+        if not (flagsModule and attack and hit) then return false end
+        local ok, flags = pcall(require, flagsModule)
+        if not ok or type(flags) ~= "table" then return false end
+        local route, sender
+        if flags.COMBAT_REMOTE_THREAD == false then
+            route = "event"
+        elseif flags.COMBAT_REMOTE_THREAD == true then
+            local environmentGetter = type(getmenv) == "function" and getmenv or
+                type(getsenenv) == "function" and getsenenv or nil
+            if environmentGetter then
+                local success, environment = pcall(environmentGetter, net)
+                local global = success and type(environment) == "table" and
+                    environment._G or nil
+                if type(global) == "table" and
+                    type(global.SendHitsToServer) == "function" then
+                    route, sender = "thread", global.SendHitsToServer
+                end
+            end
+        end
+        if not route then return false end
+        combatRoute, combatAttack, combatHit, combatSender =
+            route, attack, hit, sender
+        return true
+    end
+
+    local function auraAttack(root, target, targetRoot, count, tool)
+        if tool.ToolTip ~= "Melee" and tool.ToolTip ~= "Sword" then return false end
+        if (root.Position - targetRoot.Position).Magnitude > 55 then return false end
+        if not probeCombatRoute() then return false end
+        local primary = target:FindFirstChild("Head") or targetRoot
+        local hits = {}
+        local enemies = enemyFolder()
+        local mobName = target.Name:match("^(.-)%s*%[") or target.Name
+        if enemies then
+            for _, enemy in ipairs(enemies:GetChildren()) do
+                if enemy ~= target and #hits < count - 1 then
+                    local hum, enemyRoot = aliveEnemy(enemy, mobName)
+                    if hum and (enemyRoot.Position - root.Position).Magnitude <= 55 then
+                        table.insert(hits, {enemy, enemy:FindFirstChild("Head") or enemyRoot})
+                    end
+                end
+            end
+        end
+        return pcall(function()
+            combatAttack:FireServer(0.12)
+            if combatRoute == "thread" then
+                combatSender(primary, hits)
+            else
+                combatHit:FireServer(primary, hits)
+            end
+        end)
+    end
+
     local function attackTarget(token, data, target)
         local targetHum, targetRoot = aliveEnemy(target, data[2])
         if not targetHum then return end
@@ -1724,9 +1790,12 @@ return function(onStatus)
         local lastProgress = os.clock()
         local lastGroup = 0
         -- Begin above the mob, then move into validated melee range if needed.
-        local hoverOffset = 10.5
+        local hoverOffset = 14
         local previousPlayerHealth = nil
         local lastAuraCheck = -math.huge
+        local lastAuraShot = -math.huge
+        local auraTrialUntil = os.clock() + 1.2
+        local remoteInUse, auraVerified, usedPhysical = false, false, false
         visualAttack = true
         while live(token) do
             local character, hum, root = getCharacter()
@@ -1738,7 +1807,7 @@ return function(onStatus)
                 lastAuraCheck = os.clock()
             end
             if previousPlayerHealth and hum.Health < previousPlayerHealth - 0.5 then
-                hoverOffset = math.min(11, hoverOffset + 0.6)
+                hoverOffset = math.min(15.5, hoverOffset + 0.6)
                 status("Quái đánh trúng; đang nâng độ cao bay")
             end
             previousPlayerHealth = hum.Health
@@ -1748,48 +1817,62 @@ return function(onStatus)
                 if not flyTo(token, root, goal, "Đang bay tới " .. data[2]) then break end
             end
             local tool = equip(character, hum)
-            if tool and (root.Position - targetRoot.Position).Magnitude < 13 then
+            local distanceToMob = (root.Position - targetRoot.Position).Magnitude
+            if tool and distanceToMob < 55 then
                 if os.clock() - lastGroup >= 0.12 then
                     local amount = gather(target, groupCount)
                     status("Đang gom " .. tostring(amount) .. " quái: " .. data[2])
                     lastGroup = os.clock()
                 end
-                pcall(function()
-                    local facing = Vector3.new(targetRoot.Position.X,
-                        root.Position.Y, targetRoot.Position.Z)
-                    if (facing - root.Position).Magnitude > 0.1 then
-                        root.CFrame = CFrame.lookAt(root.Position, facing)
-                    end
-                    tool:Activate()
-                end)
-                -- Send a real press and release across frames. Instant down/up
-                -- in one frame was ignored by the game's combat controller.
-                local camera = workspace.CurrentCamera
-                if camera then
-                    local screen, visible = camera:WorldToViewportPoint(targetRoot.Position)
-                    local aim = visible and Vector2.new(screen.X, screen.Y)
-                        or camera.ViewportSize * 0.5
-                    local vimDown = pcall(function()
-                        VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
-                            0, true, game, 0)
+                local now = os.clock()
+                if now - lastAuraShot >= 0.12 and
+                    auraAttack(root, target, targetRoot, groupCount, tool) then
+                    remoteInUse, lastAuraShot = true, now
+                end
+                local usePhysical = not remoteInUse or
+                    (not auraVerified and now >= auraTrialUntil) or
+                    (auraVerified and now - lastProgress > 1.3)
+                if usePhysical and distanceToMob < 13 then
+                    usedPhysical = true
+                    pcall(function()
+                        local facing = Vector3.new(targetRoot.Position.X,
+                            root.Position.Y, targetRoot.Position.Z)
+                        if (facing - root.Position).Magnitude > 0.1 then
+                            root.CFrame = CFrame.lookAt(root.Position, facing)
+                        end
+                        tool:Activate()
                     end)
-                    pcall(function() VirtualUser:Button1Down(aim, camera.CFrame) end)
-                    task.wait(0.02)
-                    if vimDown then
-                        pcall(function()
+                    -- Genuine input remains the fallback if the current game
+                    -- rejects the high-altitude combat route.
+                    local camera = workspace.CurrentCamera
+                    if camera then
+                        local screen, visible = camera:WorldToViewportPoint(targetRoot.Position)
+                        local aim = visible and Vector2.new(screen.X, screen.Y)
+                            or camera.ViewportSize * 0.5
+                        local vimDown = pcall(function()
                             VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
-                                0, false, game, 0)
+                                0, true, game, 0)
                         end)
+                        pcall(function() VirtualUser:Button1Down(aim, camera.CFrame) end)
+                        task.wait(0.02)
+                        if vimDown then
+                            pcall(function()
+                                VirtualInputManager:SendMouseButtonEvent(aim.X, aim.Y,
+                                    0, false, game, 0)
+                            end)
+                        end
+                        pcall(function() VirtualUser:Button1Up(aim, camera.CFrame) end)
                     end
-                    pcall(function() VirtualUser:Button1Up(aim, camera.CFrame) end)
                 end
             end
             if targetHum.Health < lastHealth then
+                if remoteInUse and not usedPhysical then auraVerified = true end
                 lastHealth = targetHum.Health
                 lastProgress = os.clock()
                 status("Đang đánh " .. data[2] .. " (" .. math.floor(targetHum.Health) .. " máu)")
             elseif os.clock() - lastProgress > 1 and hoverOffset > 3.5 then
-                hoverOffset = math.max(3.5, hoverOffset - 1)
+                if auraVerified then auraVerified = false end
+                hoverOffset = math.max(3.5, hoverOffset - 1.5)
                 lastProgress = os.clock()
                 status("Chưa có sát thương; đang vào sát tầm đánh")
             elseif os.clock() - lastProgress > 5 then
