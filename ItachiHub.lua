@@ -85,7 +85,9 @@ local function createItachiUI(onChange, imageAsset)
         autoChest = false, stopRare = true, autoRandom = false,
         autoStore = false, sniperFruit = nil, autoSniper = false,
         raidName = "Flame", useLowFruit = true, autoRaid = false,
-        espFruit = false, espPlayers = true, espMobs = false }
+        espFruit = false, espPlayers = true, espMobs = false,
+        autoFortress = false, autoCakeV1 = false,
+        autoCakeV2 = false, autoDarkbeard = false }
     local weaponNames = { Vo = "VÕ", Kiem = "KIẾM", Sung = "SÚNG", Trai = "TRÁI" }
     local function notify()
         if type(onChange) == "function" then
@@ -100,6 +102,10 @@ local function createItachiUI(onChange, imageAsset)
                 useLowFruit = state.useLowFruit, autoRaid = state.autoRaid,
                 espFruit = state.espFruit, espPlayers = state.espPlayers,
                 espMobs = state.espMobs,
+                autoFortress = state.autoFortress,
+                autoCakeV1 = state.autoCakeV1,
+                autoCakeV2 = state.autoCakeV2,
+                autoDarkbeard = state.autoDarkbeard,
             })
         end
     end
@@ -217,7 +223,7 @@ local function createItachiUI(onChange, imageAsset)
     bind(panel:GetPropertyChangedSignal("Position"), function()
         fire.Position = panel.Position
     end)
-    make("UIGradient", panel, {
+    local panelGradient = make("UIGradient", panel, {
         Color = ColorSequence.new({
             ColorSequenceKeypoint.new(0, Color3.fromRGB(46, 17, 25)),
             ColorSequenceKeypoint.new(0.48, Color3.fromRGB(25, 16, 22)),
@@ -248,7 +254,7 @@ local function createItachiUI(onChange, imageAsset)
         BackgroundTransparency = 0.58, BorderSizePixel = 0, ZIndex = 7,
     })
     corner(artTint, 24)
-    make("UIGradient", artTint, {
+    local tintGradient = make("UIGradient", artTint, {
         Color = ColorSequence.new(Color3.fromRGB(20, 5, 12),
             Color3.fromRGB(20, 5, 12)),
         Transparency = NumberSequence.new({
@@ -322,7 +328,7 @@ local function createItachiUI(onChange, imageAsset)
     corner(logoMain, 26)
     local title = label(panel, "ITACHIHUB", UDim2.fromOffset(300, 34),
         UDim2.fromOffset(91, 16), 27, WHITE, 16)
-    local subtitle = label(panel, "BLOX FRUITS  •  v2.8", UDim2.fromOffset(195, 18),
+    local subtitle = label(panel, "BLOX FRUITS  •  v2.9", UDim2.fromOffset(195, 18),
         UDim2.fromOffset(94, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
         Position = UDim2.fromOffset(602, 25), Size = UDim2.fromOffset(28, 28),
@@ -650,6 +656,8 @@ local function createItachiUI(onChange, imageAsset)
         state.enabled = not state.enabled
         if state.enabled then
             state.autoChest, state.autoRaid = false, false
+            state.autoFortress, state.autoCakeV1 = false, false
+            state.autoCakeV2, state.autoDarkbeard = false, false
             for _, update in pairs(refreshExtraToggles) do update() end
         end
         syncChoices()
@@ -744,6 +752,8 @@ local function createItachiUI(onChange, imageAsset)
     local otherPage = extraPage("OtherFarmPage")
     local fruitPage = extraPage("FruitRaidPage")
     local espPage = extraPage("ESPPage")
+    local bossFlags = { "autoFortress", "autoCakeV1",
+        "autoCakeV2", "autoDarkbeard" }
     local function extraToggle(page, text, y, key)
         local row = make("Frame", page, {
             Position = UDim2.fromOffset(12, y), Size = UDim2.fromOffset(550, 42),
@@ -785,6 +795,14 @@ local function createItachiUI(onChange, imageAsset)
                 state.enabled = false
                 if key == "autoChest" then state.autoRaid = false
                 else state.autoChest = false end
+                for _, bossKey in ipairs(bossFlags) do state[bossKey] = false end
+                syncChoices()
+            elseif state[key] and table.find(bossFlags, key) then
+                state.enabled = false
+                state.autoChest, state.autoRaid = false, false
+                for _, bossKey in ipairs(bossFlags) do
+                    if bossKey ~= key then state[bossKey] = false end
+                end
                 syncChoices()
             end
             for _, update in pairs(refreshExtraToggles) do update() end
@@ -797,8 +815,14 @@ local function createItachiUI(onChange, imageAsset)
         UDim2.fromOffset(15, 13), 18, WHITE, 42)
     extraToggle(otherPage, "AUTO CHEST", 55, "autoChest")
     extraToggle(otherPage, "DỪNG KHI CÓ CHALICE / FIST", 108, "stopRare")
-    label(otherPage, "Tìm rương trên các đảo đang tải; tự chuyển đảo khi hết rương.",
-        UDim2.fromOffset(495, 42), UDim2.fromOffset(17, 167), 12, MUTED, 42)
+    label(otherPage, "SỰ KIỆN & BOSS", UDim2.fromOffset(495, 28),
+        UDim2.fromOffset(17, 160), 16, WHITE, 42)
+    extraToggle(otherPage, "AUTO HẢI TẶC PHÁO ĐÀI • BIỂN 3", 199, "autoFortress")
+    extraToggle(otherPage, "AUTO KATAKURI V1 • CAKE PRINCE", 250, "autoCakeV1")
+    extraToggle(otherPage, "AUTO KATAKURI V2 • DOUGH KING", 301, "autoCakeV2")
+    extraToggle(otherPage, "AUTO RÂU ĐEN • CHỈ BIỂN 2", 352, "autoDarkbeard")
+    label(otherPage, "V2 cần Sweet Chalice; Râu Đen chỉ đánh khi boss đã xuất hiện.",
+        UDim2.fromOffset(540, 36), UDim2.fromOffset(17, 408), 11, MUTED, 42)
     label(espPage, "ESP • TẦM NHÌN", UDim2.fromOffset(400, 28),
         UDim2.fromOffset(15, 13), 18, WHITE, 42)
     extraToggle(espPage, "ESP TRÁI ÁC QUỶ", 55, "espFruit")
@@ -1022,6 +1046,7 @@ local function createItachiUI(onChange, imageAsset)
     local lastPanelPosition = panel.Position
     local openingTween
     local openEpoch = 0
+    local menuOpenedAt = 0
     local function showMenu(visible)
         openEpoch += 1
         local epoch = openEpoch
@@ -1033,6 +1058,7 @@ local function createItachiUI(onChange, imageAsset)
         fire.Visible = visible
         launcher.Visible = not visible
         if visible then
+            menuOpenedAt = os.clock()
             panel.Size = UDim2.fromOffset(595, 595)
             panel.BackgroundTransparency = 0.2
             interior.BackgroundTransparency = 0.55
@@ -1084,7 +1110,7 @@ local function createItachiUI(onChange, imageAsset)
                 if openEpoch ~= epoch then return end
                 revealRing1.Visible = false
                 revealRing2.Visible = false
-                shine.Visible = false
+                shine.Visible = true
             end)
         else
             revealRing1.Visible = false
@@ -1257,7 +1283,18 @@ local function createItachiUI(onChange, imageAsset)
         depth1.Rotation += (tilt - depth1.Rotation) * math.clamp(delta * 4, 0, 1)
         depth2.Rotation = depth1.Rotation * 1.35
         art.Position = art.Position:Lerp(UDim2.fromOffset(
-            -8 - dx * 8, -8 - dy * 6), math.clamp(delta * 5, 0, 1))
+            -8 - dx * 8 + math.sin(clock * 0.72) * 5,
+            -8 - dy * 6 + math.cos(clock * 0.58) * 5),
+            math.clamp(delta * 5, 0, 1))
+        art.Rotation = math.sin(clock * 0.48) * 0.6
+        panelGradient.Rotation = 103 + math.sin(clock * 0.53) * 8
+        tintGradient.Rotation = math.sin(clock * 0.7) * 14
+        local breathe = math.sin(clock * 1.8)
+        depth1.Size = UDim2.fromOffset(650 + breathe * 4, 650 + breathe * 4)
+        depth2.Size = UDim2.fromOffset(650 - breathe * 7, 650 - breathe * 7)
+        if shine.Visible and os.clock() - menuOpenedAt > 0.8 then
+            shine.Position = UDim2.fromOffset(-135 + (clock % 5) * 145, -30)
+        end
         rim.Transparency = 0.13 + math.sin(clock * 1.9) * 0.09
         fireHalo.Transparency = 0.48 + math.sin(clock * 5) * 0.13
         -- Update the perimeter at a low cost; all flames stay behind the panel.
@@ -1334,7 +1371,11 @@ local function createItachiUI(onChange, imageAsset)
                 autoSniper = state.autoSniper, raidName = state.raidName,
                 useLowFruit = state.useLowFruit, autoRaid = state.autoRaid,
                 espFruit = state.espFruit, espPlayers = state.espPlayers,
-                espMobs = state.espMobs }
+                espMobs = state.espMobs,
+                autoFortress = state.autoFortress,
+                autoCakeV1 = state.autoCakeV1,
+                autoCakeV2 = state.autoCakeV2,
+                autoDarkbeard = state.autoDarkbeard }
         end,
         setEnabled = function(_, value)
             state.enabled = value == true
@@ -1520,7 +1561,7 @@ local function seaFromWorld(level, root, data)
     if locations then
         local markers = {
             { 3, { "Port Town", "Hydra Island", "Great Tree", "Floating Turtle",
-                "Haunted Castle", "Tiki Outpost" } },
+                "Haunted Castle", "Tiki Outpost", "Castle on the Sea" } },
             { 2, { "Kingdom of Rose", "Green Zone", "Hot and Cold",
                 "Cursed Ship", "Forgotten Island" } },
         }
@@ -2482,6 +2523,156 @@ return function(onStatus)
         end
     end
 
+    local function hasTool(name)
+        local character = player.Character
+        local backpack = player:FindFirstChildOfClass("Backpack")
+        return (character and character:FindFirstChild(name)) or
+            (backpack and backpack:FindFirstChild(name))
+    end
+
+    local function bossSea(root)
+        local seaHint = farmMode == "fortress"
+            and {0,"Pirate Raid",nil,nil,{-5059,315,-2987},{-5059,315,-2987}}
+            or farmMode == "darkbeard"
+            and {0,"Darkbeard",nil,nil,{3807,12,-3452},{3807,12,-3452}}
+            or {0,"Cake Prince",nil,nil,{-2103,70,-12165},{-2103,70,-12165}}
+        return seaFromWorld(farmMode == "darkbeard" and 1000 or 2000,
+            root, seaHint)
+    end
+
+    local function fortressPoint()
+        local origin = workspace:FindFirstChild("_WorldOrigin") or
+            workspace:FindFirstChild("WorldOrigin")
+        local locations = origin and origin:FindFirstChild("Locations")
+        local marker = locations and
+            (locations:FindFirstChild("Castle on the Sea", true) or
+             locations:FindFirstChild("Castle On The Sea", true))
+        if marker and marker:IsA("BasePart") then return marker.Position end
+        local map = workspace:FindFirstChild("Map")
+        local castle = map and map:FindFirstChild("Boat Castle")
+        if castle and castle:IsA("Model") then return castle:GetPivot().Position end
+        return Vector3.new(-5059, 315, -2987)
+    end
+
+    local function fortressEnemy(center, root)
+        local enemies = enemyFolder()
+        if not enemies then return nil end
+        local choice, best = nil, math.huge
+        for _, enemy in ipairs(enemies:GetChildren()) do
+            local hum, part = aliveEnemy(enemy, "")
+            if hum and (part.Position - center).Magnitude <= 1250 and
+                not enemy.Name:lower():find("indra", 1, true) then
+                local distance = (part.Position - root.Position).Magnitude
+                if distance < best then choice, best = enemy, distance end
+            end
+        end
+        return choice
+    end
+
+    local function runBossMode(token, root)
+        local current = bossSea(root)
+        local needed = farmMode == "darkbeard" and 2 or 3
+        if current ~= needed then
+            status(current and ("Chế độ này chỉ chạy ở Biển " .. needed) or
+                "Đang xác định biển trước khi đánh boss")
+            task.wait(1)
+            return
+        end
+        if farmMode == "fortress" then
+            local center = fortressPoint()
+            local target = fortressEnemy(center, root)
+            if target then
+                local name = target.Name:match("^(.-)%s*%[") or target.Name
+                status("Đang đánh hải tặc pháo đài: " .. name)
+                attackTarget(token, {0,name,nil,nil,nil,
+                    {center.X,center.Y,center.Z}}, target)
+            elseif (root.Position - center).Magnitude > 400 then
+                flyTo(token, root, center + Vector3.new(0, 45, 0),
+                    "Đang tới Castle on the Sea")
+            else
+                status("Đang chờ Pirate Raid ở pháo đài")
+                task.wait(1.5)
+            end
+            return
+        end
+        if farmMode == "cake1" then
+            if hasTool("Sweet Chalice") and not liveBoss("Cake Prince") then
+                status("Đang giữ Sweet Chalice; không tự mở cổng V1")
+                task.wait(1)
+            else
+                runSpecial(token, root)
+            end
+            return
+        end
+        if farmMode == "cake2" then
+            local boss = liveBoss("Dough King")
+            if boss then
+                local part = boss:FindFirstChild("HumanoidRootPart") or boss.PrimaryPart
+                if part and part.Position.Y > 2000 and root.Position.Y < 2000 then
+                    flyTo(token, root, Vector3.new(-2168, 84, -12397),
+                        "Đang vào cổng Dough King")
+                    task.wait(0.5)
+                else
+                    attackTarget(token, {0,"Dough King",nil,nil,nil,
+                        {-2103,70,-12165}}, boss)
+                end
+                return
+            end
+            if not hasTool("Sweet Chalice") then
+                if cakePortalOpen then
+                    flyTo(token, root, Vector3.new(-2168, 84, -12397),
+                        "Đang vào cổng Dough King")
+                    task.wait(0.5)
+                    return
+                end
+                status("Katakuri V2 cần Sweet Chalice hoặc boss đã được triệu hồi")
+                task.wait(1.5)
+                return
+            end
+            if os.clock() - lastCakeCheck >= 8 then
+                lastCakeCheck = os.clock()
+                local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+                local comm = remotes and remotes:FindFirstChild("CommF_")
+                if comm then
+                    local ok, response = pcall(function()
+                        return comm:InvokeServer("CakePrinceSpawner", true)
+                    end)
+                    if ok and tostring(response):lower():find("open the portal now", 1, true) then
+                        status("Đã đủ quái; đang mở cổng Dough King")
+                        local opened, result = pcall(function()
+                            return comm:InvokeServer("CakePrinceSpawner")
+                        end)
+                        cakePortalOpen = opened and result ~= false
+                    end
+                end
+            end
+            local data, target = modeEnemy(cakeMobs, root.Position)
+            if target then
+                status("Đang hạ quái bánh để mở cổng Dough King")
+                attackTarget(token, data, target)
+            else
+                flyTo(token, root, point(data[6]) + Vector3.new(0, 25, 0),
+                    "Đang tìm quái bánh")
+                task.wait(1)
+            end
+            return
+        end
+        local boss = liveBoss("Darkbeard")
+        if boss then
+            attackTarget(token, {0,"Darkbeard",nil,nil,nil,
+                {3807,12,-3452}}, boss)
+        else
+            local arena = Vector3.new(3807, 12, -3452)
+            if (root.Position - arena).Magnitude > 250 then
+                flyTo(token, root, arena + Vector3.new(0, 40, 0),
+                    "Đang tới Dark Arena")
+            else
+                status("Đang chờ Râu Đen xuất hiện tại Dark Arena")
+                task.wait(1.5)
+            end
+        end
+    end
+
     local function run(token)
         local questFailures = 0
         while live(token) do
@@ -2493,7 +2684,10 @@ return function(onStatus)
             else
                 styleCharacter(character, root)
                 ensureAura(character)
-                if farmMode ~= "level" then
+                if farmMode == "fortress" or farmMode == "cake1" or
+                    farmMode == "cake2" or farmMode == "darkbeard" then
+                    runBossMode(token, root)
+                elseif farmMode ~= "level" then
                     runSpecial(token, root)
                 else
                     local dataFolder = player:FindFirstChild("Data")
@@ -2552,7 +2746,9 @@ return function(onStatus)
         local oldWeapon, oldMode, oldAutoQuest = weapon, farmMode, autoQuest
         weapon = category or weapon
         groupCount = math.clamp(math.floor(tonumber(count) or groupCount), 1, 10)
-        if mode == "level" or mode == "bone" or mode == "katakuri" then
+        if mode == "level" or mode == "bone" or mode == "katakuri" or
+            mode == "fortress" or mode == "cake1" or mode == "cake2" or
+            mode == "darkbeard" then
             farmMode = mode
         end
         autoQuest = questToggle == true
@@ -2572,6 +2768,12 @@ return function(onStatus)
         local _, reason
         if farmMode == "level" and levelValue then
             _, reason = questForLevel(levelValue.Value, root)
+        elseif farmMode == "fortress" or farmMode == "cake1" or
+            farmMode == "cake2" or farmMode == "darkbeard" then
+            local sea = bossSea(root)
+            if sea and sea ~= (farmMode == "darkbeard" and 2 or 3) then
+                reason = "wrong_sea"
+            end
         elseif farmMode ~= "level" then
             local hint = farmMode == "bone"
                 and {0,"Reborn Skeleton",nil,nil,{-9479,141,5566},{-8761,165,6161}}
@@ -2589,7 +2791,8 @@ return function(onStatus)
             end
             status(reason == "wrong_sea" and
                 (mode == "level" and "Cấp hiện tại không khớp biển đang chơi" or
-                    "Farm Bone/Katakuri chỉ chạy ở Biển 3") or
+                    mode == "darkbeard" and "Râu Đen chỉ chạy ở Biển 2" or
+                    "Chế độ này chỉ chạy ở Biển 3") or
                 "Chưa hỗ trợ tuyến nhiệm vụ ở cấp này")
             return false
         end
@@ -3689,9 +3892,22 @@ end
 local function notifyStatus(message, enabled)
     if menu and type(menu.setStatus) == "function" then
         menu:setStatus(message)
-        if type(enabled) == "boolean" and type(menu.setEnabled) == "function" then
+        local bossActive = pendingState and
+            (pendingState.autoFortress or pendingState.autoCakeV1 or
+             pendingState.autoCakeV2 or pendingState.autoDarkbeard)
+        if not bossActive and type(enabled) == "boolean" and
+            type(menu.setEnabled) == "function" then
             menu:setEnabled(enabled)
         end
+    end
+end
+local bossModes = {
+    { "autoFortress", "fortress" }, { "autoCakeV1", "cake1" },
+    { "autoCakeV2", "cake2" }, { "autoDarkbeard", "darkbeard" },
+}
+local function selectedBoss(state)
+    for _, entry in ipairs(bossModes) do
+        if state[entry[1]] then return entry[1], entry[2] end
     end
 end
 local function applyState(state)
@@ -3700,14 +3916,21 @@ local function applyState(state)
     if extrasController then extrasController:setConfig(state) end
     if espController then espController:setConfig(state) end
     if not farmController then return end
-    if state.autoChest or state.autoRaid then
+    local bossKey, bossMode = selectedBoss(state)
+    if state.autoChest or state.autoRaid or bossKey then
         if state.enabled then
             state.enabled = false
             if menu then menu:setEnabled(false) end
         end
     end
-    local accepted = farmController:setConfig(state.enabled, state.weapon,
-        state.count, state.mode or "level", state.autoQuest)
+    local accepted = farmController:setConfig(state.enabled or bossKey ~= nil,
+        state.weapon, state.count, bossMode or state.mode or "level",
+        not bossKey and state.autoQuest)
+    if bossKey and accepted == false then
+        state[bossKey] = false
+        if menu then menu:setExtraState(bossKey, false) end
+        pendingState = state
+    end
     if state.enabled and accepted == false and menu then
         menu:setEnabled(false)
         pendingState = { enabled = false, weapon = state.weapon,
@@ -3719,7 +3942,11 @@ local function applyState(state)
             autoSniper = state.autoSniper, raidName = state.raidName,
             useLowFruit = state.useLowFruit, autoRaid = state.autoRaid,
             espFruit = state.espFruit, espPlayers = state.espPlayers,
-            espMobs = state.espMobs }
+            espMobs = state.espMobs,
+            autoFortress = state.autoFortress,
+            autoCakeV1 = state.autoCakeV1,
+            autoCakeV2 = state.autoCakeV2,
+            autoDarkbeard = state.autoDarkbeard }
     end
 end
 
