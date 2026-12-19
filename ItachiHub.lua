@@ -63,7 +63,7 @@ local function label(parent, text, size, position, fontSize, color, zIndex)
     })
 end
 
-local function createItachiUI(onChange, imageAsset)
+local function createItachiUI(onChange, imageAsset, initialState, travelController)
     local player = Players.LocalPlayer
     assert(player, "ItachiHub chỉ chạy trên máy người chơi")
     local parent = player:WaitForChild("PlayerGui")
@@ -88,27 +88,44 @@ local function createItachiUI(onChange, imageAsset)
         espFruit = false, espPlayers = false, espMobs = false,
         espDistance = false,
         autoFortress = false, autoCakeV1 = false,
-        autoCakeV2 = false, autoDarkbeard = false }
+        autoCakeV2 = false, autoDarkbeard = false,
+        aimEnabled = false, aimMode = "nearest", aimTarget = nil,
+        speedEnabled = false, speedValue = 16,
+        jumpEnabled = false, jumpValue = 50,
+        graphicsBoost = false, language = "vi", waterWalk = false }
+    if type(initialState) == "table" then
+        for key, old in pairs(state) do
+            if type(initialState[key]) == type(old) then state[key] = initialState[key] end
+        end
+        state.aimTarget = tonumber(initialState.aimTarget)
+        if type(initialState.sniperFruit) == "string" then
+            state.sniperFruit = initialState.sniperFruit
+        end
+    end
+    state.count = math.clamp(math.floor(tonumber(state.count) or 5), 1, 10)
+    state.speedValue = math.clamp(math.floor(tonumber(state.speedValue) or 16), 1, 200)
+    state.jumpValue = math.clamp(math.floor(tonumber(state.jumpValue) or 50), 1, 200)
+    if state.aimMode ~= "selected" then state.aimMode = "nearest" end
+    if state.language ~= "en" then state.language = "vi" end
+    if not ({ Vo = true, Kiem = true, Sung = true, Trai = true })[state.weapon] then
+        state.weapon = "Vo"
+    end
+    if not ({ level = true, bone = true, katakuri = true })[state.mode] then
+        state.mode = "level"
+    end
     local weaponNames = { Vo = "VÕ", Kiem = "KIẾM", Sung = "SÚNG", Trai = "TRÁI" }
+    local function snapshot()
+        local copy = {}
+        for key, value in pairs(state) do copy[key] = value end
+        return copy
+    end
+    local stateRevision = 0
     local function notify()
         if type(onChange) == "function" then
-            task.spawn(onChange, {
-                enabled = state.enabled, weapon = state.weapon,
-                count = state.count, mode = state.mode,
-                statsEnabled = state.statsEnabled, statChoice = state.statChoice,
-                autoQuest = state.autoQuest, autoChest = state.autoChest,
-                stopRare = state.stopRare, autoRandom = state.autoRandom,
-                autoStore = state.autoStore, sniperFruit = state.sniperFruit,
-                autoSniper = state.autoSniper, raidName = state.raidName,
-                useLowFruit = state.useLowFruit, autoRaid = state.autoRaid,
-                espFruit = state.espFruit, espPlayers = state.espPlayers,
-                espMobs = state.espMobs,
-                espDistance = state.espDistance,
-                autoFortress = state.autoFortress,
-                autoCakeV1 = state.autoCakeV1,
-                autoCakeV2 = state.autoCakeV2,
-                autoDarkbeard = state.autoDarkbeard,
-            })
+            stateRevision += 1
+            local update = snapshot()
+            update._revision = stateRevision
+            task.spawn(onChange, update)
         end
     end
 
@@ -330,7 +347,7 @@ local function createItachiUI(onChange, imageAsset)
     corner(logoMain, 26)
     local title = label(panel, "ITACHIHUB", UDim2.fromOffset(300, 34),
         UDim2.fromOffset(91, 16), 27, WHITE, 16)
-    local subtitle = label(panel, "BLOX FRUITS  •  v3.0", UDim2.fromOffset(195, 18),
+    local subtitle = label(panel, "BLOX FRUITS  •  v3.2", UDim2.fromOffset(195, 18),
         UDim2.fromOffset(94, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
         Position = UDim2.fromOffset(602, 25), Size = UDim2.fromOffset(28, 28),
@@ -678,22 +695,96 @@ local function createItachiUI(onChange, imageAsset)
         Color = ColorSequence.new(Color3.fromRGB(38, 13, 22),
             Color3.fromRGB(11, 8, 13)), Rotation = 25,
     })
+    local homeStatus = make("Frame", homePage, {
+        Position = UDim2.fromOffset(13, 12), Size = UDim2.fromOffset(554, 61),
+        BackgroundColor3 = Color3.fromRGB(5, 5, 7), BorderSizePixel = 0,
+        ZIndex = 41,
+    })
+    corner(homeStatus, 11)
+    stroke(homeStatus, RED_DEEP, 1, 0.2)
+    local homeHealthDot = make("Frame", homeStatus, {
+        Position = UDim2.fromOffset(13, 17), Size = UDim2.fromOffset(10, 10),
+        BackgroundColor3 = Color3.fromRGB(56, 236, 115), BorderSizePixel = 0,
+        ZIndex = 42,
+    })
+    corner(homeHealthDot, 5)
+    local homeRuntime = label(homeStatus, "ĐANG CHẠY • 00:00:00",
+        UDim2.fromOffset(225, 25), UDim2.fromOffset(31, 8), 12, WHITE, 42)
+    local homeAccount = label(homeStatus, "@" .. player.Name .. " • LV ...",
+        UDim2.fromOffset(520, 20), UDim2.fromOffset(31, 35), 11, MUTED, 42)
     local avatarCard = make("Frame", homePage, {
-        Position = UDim2.fromOffset(13, 13), Size = UDim2.fromOffset(182, 286),
+        Position = UDim2.fromOffset(13, 82), Size = UDim2.fromOffset(182, 217),
         BackgroundColor3 = Color3.fromRGB(29, 16, 23), BorderSizePixel = 0, ZIndex = 41,
     })
     corner(avatarCard, 12)
     stroke(avatarCard, RED, 1, 0.2)
     local avatar = make("ImageLabel", avatarCard, {
-        Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(162, 225),
+        Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(162, 157),
         BackgroundColor3 = Color3.fromRGB(12, 9, 13), BorderSizePixel = 0,
         ScaleType = Enum.ScaleType.Fit, ZIndex = 42,
     })
     corner(avatar, 9)
+    local avatarViewport = make("ViewportFrame", avatarCard, {
+        Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(162, 157),
+        BackgroundColor3 = Color3.fromRGB(12, 9, 13), BorderSizePixel = 0,
+        Ambient = Color3.fromRGB(170, 145, 150),
+        LightColor = Color3.fromRGB(255, 210, 210),
+        Active = true, Visible = false, ZIndex = 43,
+    })
+    corner(avatarViewport, 9)
+    local avatarWorld = make("WorldModel", avatarViewport, {})
+    local avatarCamera = make("Camera", avatarViewport, { FieldOfView = 45 })
+    avatarViewport.CurrentCamera = avatarCamera
+    local avatarCenter, avatarRadius, avatarAngle = Vector3.zero, 6, 0
+    local avatarDrag, avatarDragX = false, 0
+    local function cloneAvatar(character)
+        if not character or not gui.Parent then return end
+        local wasArchivable = character.Archivable
+        character.Archivable = true
+        local ok, model = pcall(function() return character:Clone() end)
+        character.Archivable = wasArchivable
+        if not ok or not model then return end
+        for _, object in ipairs(model:GetDescendants()) do
+            if object:IsA("BaseScript") or object:IsA("Tool") then
+                object:Destroy()
+            elseif object:IsA("BasePart") then
+                object.Anchored = true
+                object.CanCollide = false
+            end
+        end
+        avatarWorld:ClearAllChildren()
+        model.Parent = avatarWorld
+        local bounds, size = model:GetBoundingBox()
+        avatarCenter = bounds.Position
+        avatarRadius = math.max(5, size.Y * 1.15)
+        avatarViewport.Visible = true
+    end
+    if player.Character then task.spawn(cloneAvatar, player.Character) end
+    bind(player.CharacterAdded, function(character)
+        task.delay(0.6, function() cloneAvatar(character) end)
+    end)
+    bind(avatarViewport.InputBegan, function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or
+            input.UserInputType == Enum.UserInputType.Touch then
+            avatarDrag, avatarDragX = true, input.Position.X
+        end
+    end)
+    bind(UserInputService.InputChanged, function(input)
+        if not avatarDrag then return end
+        if input.UserInputType == Enum.UserInputType.MouseMovement or
+            input.UserInputType == Enum.UserInputType.Touch then
+            avatarAngle += (input.Position.X - avatarDragX) * 0.025
+            avatarDragX = input.Position.X
+        end
+    end)
+    bind(UserInputService.InputEnded, function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or
+            input.UserInputType == Enum.UserInputType.Touch then avatarDrag = false end
+    end)
     label(avatarCard, player.DisplayName, UDim2.fromOffset(162, 25),
-        UDim2.fromOffset(10, 240), 14, WHITE, 42)
+        UDim2.fromOffset(10, 169), 14, WHITE, 44)
     label(avatarCard, "@" .. player.Name, UDim2.fromOffset(162, 17),
-        UDim2.fromOffset(10, 264), 10, MUTED, 42)
+        UDim2.fromOffset(10, 193), 10, MUTED, 44)
     task.spawn(function()
         local ok, asset = pcall(function()
             return Players:GetUserThumbnailAsync(player.UserId,
@@ -717,12 +808,12 @@ local function createItachiUI(onChange, imageAsset)
             UDim2.fromOffset(211, 9), 10, Color3.fromRGB(68, 239, 132), 42)
         badge.TextXAlignment = Enum.TextXAlignment.Right
     end
-    homeCard(13, "ĐÁNH NHANH", "Hoạt động khi Auto Fam chạy")
-    homeCard(83, "GOM QUÁI", "Theo số lượng đã chọn ở tab Fam")
+    homeCard(83, "ĐÁNH NHANH", "Hoạt động khi Auto Fam chạy")
+    homeCard(153, "GOM QUÁI", "Theo số lượng đã chọn ở tab Fam")
     local homePerf = label(homePage, "FPS  --     PING  -- ms",
-        UDim2.fromOffset(290, 28), UDim2.fromOffset(222, 171), 16, WHITE, 42)
+        UDim2.fromOffset(290, 28), UDim2.fromOffset(222, 240), 16, WHITE, 42)
     label(homePage, "ITACHIHUB  •  BLOX FRUITS", UDim2.fromOffset(296, 25),
-        UDim2.fromOffset(222, 225), 13, RED_BRIGHT, 42)
+        UDim2.fromOffset(222, 274), 13, RED_BRIGHT, 42)
     local cakeCard = make("Frame", homePage, {
         Position = UDim2.fromOffset(13, 309), Size = UDim2.fromOffset(554, 57),
         BackgroundColor3 = Color3.fromRGB(37, 18, 27),
@@ -765,18 +856,24 @@ local function createItachiUI(onChange, imageAsset)
     islandLight("prehistoric", "Prehistoric", 17, 424)
     islandLight("kitsune", "Kitsune", 294, 424)
 
-    homeTab.Position, homeTab.Size = UDim2.fromOffset(15, 13), UDim2.fromOffset(77, 32)
-    famTab.Position, famTab.Size = UDim2.fromOffset(97, 13), UDim2.fromOffset(77, 32)
+    homeTab.Position, homeTab.Size = UDim2.fromOffset(15, 13), UDim2.fromOffset(67, 32)
+    famTab.Position, famTab.Size = UDim2.fromOffset(86, 13), UDim2.fromOffset(63, 32)
     sectionTitle.Visible = false
     local otherTab = choiceButton(interior, "✦  FAM KHÁC",
-        UDim2.fromOffset(179, 13), UDim2.fromOffset(130, 32))
+        UDim2.fromOffset(153, 13), UDim2.fromOffset(86, 32))
     local fruitTab = choiceButton(interior, "◆  FRUIT & RAID",
-        UDim2.fromOffset(314, 13), UDim2.fromOffset(171, 32))
+        UDim2.fromOffset(243, 13), UDim2.fromOffset(130, 32))
     local espTab = choiceButton(interior, "◉  ESP",
-        UDim2.fromOffset(490, 13), UDim2.fromOffset(105, 32))
-    otherTab.ZIndex, fruitTab.ZIndex, espTab.ZIndex = 45, 45, 45
-    for _, tab in ipairs({otherTab, fruitTab, espTab}) do
+        UDim2.fromOffset(377, 13), UDim2.fromOffset(55, 32))
+    local combatTab = choiceButton(interior, "⚔  PVP",
+        UDim2.fromOffset(436, 13), UDim2.fromOffset(90, 32))
+    local settingsTab = choiceButton(interior, "⚙  SET",
+        UDim2.fromOffset(530, 13), UDim2.fromOffset(65, 32))
+    for _, tab in ipairs({homeTab, famTab, otherTab, fruitTab,
+        espTab, combatTab, settingsTab}) do
         tab.Font = Enum.Font.GothamBlack
+        tab.TextSize = 10
+        tab.ZIndex = 45
         local outline = tab:FindFirstChildOfClass("UIStroke")
         if outline then outline.Color = RED_BRIGHT end
     end
@@ -795,6 +892,8 @@ local function createItachiUI(onChange, imageAsset)
     local otherPage = extraPage("OtherFarmPage")
     local fruitPage = extraPage("FruitRaidPage")
     local espPage = extraPage("ESPPage")
+    local combatPage = extraPage("CombatPage")
+    local settingsPage = extraPage("SettingsPage")
     local bossFlags = { "autoFortress", "autoCakeV1",
         "autoCakeV2", "autoDarkbeard" }
     local function extraToggle(page, text, y, key)
@@ -854,18 +953,109 @@ local function createItachiUI(onChange, imageAsset)
         refresh()
         return row
     end
-    label(otherPage, "FARM CHEST", UDim2.fromOffset(300, 28),
+    local otherFarmGroup = make("Frame", otherPage, {
+        Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+        BorderSizePixel = 0, ZIndex = 41,
+    })
+    label(otherFarmGroup, "FARM CHEST", UDim2.fromOffset(300, 28),
         UDim2.fromOffset(15, 13), 18, WHITE, 42)
-    extraToggle(otherPage, "AUTO CHEST", 55, "autoChest")
-    extraToggle(otherPage, "DỪNG KHI CÓ CHALICE / FIST", 108, "stopRare")
-    label(otherPage, "SỰ KIỆN & BOSS", UDim2.fromOffset(495, 28),
+    extraToggle(otherFarmGroup, "AUTO CHEST", 55, "autoChest")
+    extraToggle(otherFarmGroup, "DỪNG KHI CÓ CHALICE / FIST", 108, "stopRare")
+    label(otherFarmGroup, "SỰ KIỆN & BOSS", UDim2.fromOffset(495, 28),
         UDim2.fromOffset(17, 160), 16, WHITE, 42)
-    extraToggle(otherPage, "AUTO HẢI TẶC PHÁO ĐÀI • BIỂN 3", 199, "autoFortress")
-    extraToggle(otherPage, "AUTO KATAKURI V1 • CAKE PRINCE", 250, "autoCakeV1")
-    extraToggle(otherPage, "AUTO KATAKURI V2 • DOUGH KING", 301, "autoCakeV2")
-    extraToggle(otherPage, "AUTO RÂU ĐEN • CHỈ BIỂN 2", 352, "autoDarkbeard")
-    label(otherPage, "V2 cần Sweet Chalice; Râu Đen chỉ đánh khi boss đã xuất hiện.",
+    extraToggle(otherFarmGroup, "AUTO HẢI TẶC PHÁO ĐÀI • BIỂN 3", 199, "autoFortress")
+    extraToggle(otherFarmGroup, "AUTO KATAKURI V1 • CAKE PRINCE", 250, "autoCakeV1")
+    extraToggle(otherFarmGroup, "AUTO KATAKURI V2 • DOUGH KING", 301, "autoCakeV2")
+    extraToggle(otherFarmGroup, "AUTO RÂU ĐEN • CHỈ BIỂN 2", 352, "autoDarkbeard")
+    label(otherFarmGroup, "V2 cần Sweet Chalice; Râu Đen chỉ đánh khi boss đã xuất hiện.",
         UDim2.fromOffset(540, 36), UDim2.fromOffset(17, 408), 11, MUTED, 42)
+    local travelPanel = make("Frame", otherPage, {
+        Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(20, 10, 16),
+        BorderSizePixel = 0, Visible = false, ZIndex = 52,
+        ClipsDescendants = true,
+    })
+    local travelSwitch = choiceButton(otherPage, "DỊCH CHUYỂN  ›",
+        UDim2.fromOffset(402, 10), UDim2.fromOffset(160, 32))
+    travelSwitch.ZIndex = 72
+    local function toggleTravelPage()
+        travelPanel.Visible = not travelPanel.Visible
+        otherFarmGroup.Visible = not travelPanel.Visible
+        travelSwitch.Text = travelPanel.Visible and "‹  QUAY LẠI" or "DỊCH CHUYỂN  ›"
+    end
+    bind(travelSwitch.Activated, toggleTravelPage)
+    label(travelPanel, "DỊCH CHUYỂN TRONG BIỂN HIỆN TẠI",
+        UDim2.fromOffset(380, 28), UDim2.fromOffset(15, 13), 16, WHITE, 54)
+    local travelFeedback = label(travelPanel,
+        "Danh sách lấy từ đảo và NPC đã tải trong biển này.",
+        UDim2.fromOffset(550, 35), UDim2.fromOffset(15, 386), 11, MUTED, 54)
+    local openPicker
+    local function travelPicker(kind, y, heading)
+        label(travelPanel, heading, UDim2.fromOffset(520, 25),
+            UDim2.fromOffset(15, y), 13, WHITE, 54)
+        local selector = choiceButton(travelPanel, "CHỌN " .. heading .. "   ▾",
+            UDim2.fromOffset(15, y + 30), UDim2.fromOffset(547, 39))
+        selector.ZIndex = 55
+        local goButton = choiceButton(travelPanel, "DỊCH CHUYỂN ĐẾN " .. heading,
+            UDim2.fromOffset(15, y + 78), UDim2.fromOffset(547, 37))
+        goButton.ZIndex = 55
+        local listFrame = make("ScrollingFrame", travelPanel, {
+            Position = UDim2.fromOffset(15, y + 72),
+            Size = UDim2.fromOffset(547, 205),
+            BackgroundColor3 = Color3.fromRGB(16, 7, 13), BorderSizePixel = 0,
+            CanvasSize = UDim2.fromOffset(0, 0), ScrollBarThickness = 5,
+            Visible = false, ZIndex = 78, ClipsDescendants = true,
+        })
+        corner(listFrame, 10)
+        stroke(listFrame, RED, 1.4)
+        local selected
+        bind(selector.Activated, function()
+            if openPicker and openPicker ~= listFrame then openPicker.Visible = false end
+            listFrame.Visible = not listFrame.Visible
+            openPicker = listFrame.Visible and listFrame or nil
+            if not listFrame.Visible then return end
+            for _, child in ipairs(listFrame:GetChildren()) do
+                if child:IsA("TextButton") then child:Destroy() end
+            end
+            local entries = travelController and travelController:list(kind) or {}
+            local offset = 7
+            for _, entry in ipairs(entries) do
+                local chosen = entry
+                local row = choiceButton(listFrame, entry.label,
+                    UDim2.fromOffset(7, offset), UDim2.fromOffset(516, 34))
+                row.ZIndex = 79
+                row.Activated:Connect(function()
+                    selected = chosen
+                    selector.Text = chosen.label .. "   ▾"
+                    listFrame.Visible = false
+                    openPicker = nil
+                end)
+                offset += 40
+            end
+            if #entries == 0 then
+                local row = choiceButton(listFrame, "CHƯA CÓ ĐIỂM ĐÃ TẢI",
+                    UDim2.fromOffset(7, 7), UDim2.fromOffset(516, 34))
+                row.ZIndex = 79
+            end
+            listFrame.CanvasSize = UDim2.fromOffset(0, math.max(offset, 205))
+        end)
+        bind(goButton.Activated, function()
+            if not selected then
+                travelFeedback.Text = "Hãy chọn " .. heading .. " trước"
+                return
+            end
+            state.enabled, state.autoChest, state.autoRaid = false, false, false
+            for _, key in ipairs(bossFlags) do state[key] = false end
+            syncChoices()
+            for _, update in pairs(refreshExtraToggles) do update() end
+            notify()
+            travelFeedback.Text = "Đang bay tới " .. selected.label
+            task.delay(0.15, function()
+                if gui.Parent and travelController then travelController:go(selected) end
+            end)
+        end)
+    end
+    travelPicker("island", 55, "ĐẢO")
+    travelPicker("npc", 220, "NPC")
     label(espPage, "ESP • TẦM NHÌN", UDim2.fromOffset(400, 28),
         UDim2.fromOffset(15, 13), 18, WHITE, 42)
     extraToggle(espPage, "ESP TRÁI ÁC QUỶ", 55, "espFruit")
@@ -876,6 +1066,183 @@ local function createItachiUI(onChange, imageAsset)
         UDim2.fromOffset(540, 35), UDim2.fromOffset(17, 270), 12, MUTED, 42)
     label(espPage, "và thêm khoảng cách cho ESP trái / quái khi các mục đó bật.",
         UDim2.fromOffset(540, 35), UDim2.fromOffset(17, 295), 12, MUTED, 42)
+    label(combatPage, "CHIẾN ĐẤU • NGƯỜI CHƠI",
+        UDim2.fromOffset(500, 26), UDim2.fromOffset(15, 13), 17, WHITE, 42)
+    extraToggle(combatPage, "AIM NGƯỜI CHƠI", 43, "aimEnabled")
+    local nearestButton = choiceButton(combatPage, "GẦN NHẤT",
+        UDim2.fromOffset(13, 93), UDim2.fromOffset(266, 36))
+    local selectedButton = choiceButton(combatPage, "THEO TÊN",
+        UDim2.fromOffset(285, 93), UDim2.fromOffset(278, 36))
+    nearestButton.ZIndex, selectedButton.ZIndex = 44, 44
+    local targetButton = choiceButton(combatPage, "CHỌN NGƯỜI CHƠI   ▾",
+        UDim2.fromOffset(13, 139), UDim2.fromOffset(550, 38))
+    targetButton.ZIndex = 44
+    local playerList = make("ScrollingFrame", combatPage, {
+        Position = UDim2.fromOffset(13, 180), Size = UDim2.fromOffset(550, 206),
+        BackgroundColor3 = Color3.fromRGB(20, 9, 16), BorderSizePixel = 0,
+        CanvasSize = UDim2.fromOffset(0, 0), ScrollBarThickness = 5,
+        Visible = false, ZIndex = 65, ClipsDescendants = true,
+    })
+    corner(playerList, 10)
+    stroke(playerList, RED, 1.3)
+    local function refreshAimMode()
+        nearestButton.BackgroundColor3 = state.aimMode == "nearest" and RED or RED_DEEP
+        selectedButton.BackgroundColor3 = state.aimMode == "selected" and RED or RED_DEEP
+        local name = "CHỌN NGƯỜI CHƠI"
+        for _, other in ipairs(Players:GetPlayers()) do
+            if other.UserId == state.aimTarget then
+                name = other.DisplayName .. " (@" .. other.Name .. ")"
+                break
+            end
+        end
+        targetButton.Text = name .. "   ▾"
+    end
+    bind(nearestButton.Activated, function()
+        state.aimMode = "nearest"
+        refreshAimMode()
+        notify()
+    end)
+    bind(selectedButton.Activated, function()
+        state.aimMode = "selected"
+        refreshAimMode()
+        notify()
+    end)
+    bind(targetButton.Activated, function()
+        playerList.Visible = not playerList.Visible
+        if not playerList.Visible then return end
+        for _, child in ipairs(playerList:GetChildren()) do
+            if child:IsA("TextButton") then child:Destroy() end
+        end
+        local y = 7
+        for _, other in ipairs(Players:GetPlayers()) do
+            if other ~= player then
+                local target = other
+                local row = choiceButton(playerList,
+                    target.DisplayName .. "  (@" .. target.Name .. ")",
+                    UDim2.fromOffset(7, y), UDim2.fromOffset(525, 34))
+                row.ZIndex = 66
+                row.Activated:Connect(function()
+                    state.aimTarget = target.UserId
+                    state.aimMode = "selected"
+                    playerList.Visible = false
+                    refreshAimMode()
+                    notify()
+                end)
+                y += 40
+            end
+        end
+        playerList.CanvasSize = UDim2.fromOffset(0, math.max(y, 206))
+    end)
+    bind(Players.PlayerRemoving, function(other)
+        if state.aimTarget == other.UserId then
+            state.aimTarget, state.aimEnabled = nil, false
+            if refreshExtraToggles.aimEnabled then refreshExtraToggles.aimEnabled() end
+            notify()
+        end
+        refreshAimMode()
+    end)
+    refreshAimMode()
+    extraToggle(combatPage, "SPEED", 191, "speedEnabled")
+    extraToggle(combatPage, "JUMP", 299, "jumpEnabled")
+    local function combatSlider(key, y, caption)
+        label(combatPage, caption, UDim2.fromOffset(250, 21),
+            UDim2.fromOffset(17, y), 12, MUTED, 43)
+        local valueText = label(combatPage, tostring(state[key]),
+            UDim2.fromOffset(80, 21), UDim2.fromOffset(480, y), 12, WHITE, 43)
+        valueText.TextXAlignment = Enum.TextXAlignment.Right
+        local bar = make("TextButton", combatPage, {
+            Position = UDim2.fromOffset(20, y + 29), Size = UDim2.fromOffset(520, 12),
+            BackgroundColor3 = RED_DEEP, BorderSizePixel = 0, Text = "",
+            AutoButtonColor = false, ZIndex = 44,
+        })
+        corner(bar, 6)
+        local fill = make("Frame", bar, {
+            Size = UDim2.fromScale(0, 1), BackgroundColor3 = RED,
+            BorderSizePixel = 0, ZIndex = 45,
+        })
+        corner(fill, 6)
+        local knob = make("Frame", bar, {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0, 0.5),
+            Size = UDim2.fromOffset(19, 19), BackgroundColor3 = RED_BRIGHT,
+            BorderSizePixel = 0, ZIndex = 46,
+        })
+        corner(knob, 10)
+        local function paint()
+            local ratio = (state[key] - 1) / 199
+            fill.Size = UDim2.fromScale(ratio, 1)
+            knob.Position = UDim2.fromScale(ratio, 0.5)
+            valueText.Text = tostring(state[key])
+        end
+        local dragging = false
+        local function setFrom(x)
+            state[key] = math.clamp(math.floor(1 +
+                (x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X * 199 + 0.5), 1, 200)
+            paint()
+        end
+        bind(bar.InputBegan, function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or
+                input.UserInputType == Enum.UserInputType.Touch then
+                dragging = true
+                setFrom(input.Position.X)
+            end
+        end)
+        bind(UserInputService.InputChanged, function(input)
+            if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or
+                input.UserInputType == Enum.UserInputType.Touch) then
+                setFrom(input.Position.X)
+            end
+        end)
+        bind(UserInputService.InputEnded, function(input)
+            if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or
+                input.UserInputType == Enum.UserInputType.Touch) then
+                dragging = false
+                notify()
+            end
+        end)
+        paint()
+    end
+    combatSlider("speedValue", 240, "TỐC ĐỘ  •  1–200")
+    combatSlider("jumpValue", 348, "ĐỘ CAO NHẢY  •  1–200")
+    label(combatPage, "Aim khóa camera vào mục tiêu; sát thương do trò chơi xác thực.",
+        UDim2.fromOffset(540, 24), UDim2.fromOffset(17, 421), 10, MUTED, 42)
+    label(settingsPage, "CÀI ĐẶT", UDim2.fromOffset(520, 28),
+        UDim2.fromOffset(15, 16), 18, WHITE, 42)
+    label(settingsPage, "NGÔN NGỮ", UDim2.fromOffset(520, 22),
+        UDim2.fromOffset(15, 61), 12, MUTED, 42)
+    local vietnameseButton = choiceButton(settingsPage, "TIẾNG VIỆT",
+        UDim2.fromOffset(13, 89), UDim2.fromOffset(266, 40))
+    local englishButton = choiceButton(settingsPage, "ENGLISH",
+        UDim2.fromOffset(285, 89), UDim2.fromOffset(278, 40))
+    vietnameseButton.ZIndex, englishButton.ZIndex = 44, 44
+    label(settingsPage, "TỐI ƯU HIỆU ỨNG", UDim2.fromOffset(520, 25),
+        UDim2.fromOffset(15, 158), 15, WHITE, 42)
+    label(settingsPage, "Menu tự giảm Bloom/SunRays khi mở.",
+        UDim2.fromOffset(540, 30), UDim2.fromOffset(15, 190), 12, MUTED, 42)
+    extraToggle(settingsPage, "BOOST ĐỒ HỌA", 231, "graphicsBoost")
+    label(settingsPage, "Boost tắt thêm hiệu ứng và bóng cục bộ; không đổi cài đặt Roblox.",
+        UDim2.fromOffset(545, 40), UDim2.fromOffset(15, 290), 11, MUTED, 42)
+    label(settingsPage, "Tùy chọn được giữ tối đa 1 giờ sau lần sử dụng cuối.",
+        UDim2.fromOffset(545, 40), UDim2.fromOffset(15, 335), 11, MUTED, 42)
+    extraToggle(settingsPage, "ĐI TRÊN NƯỚC", 385, "waterWalk")
+    local applyLanguage
+    local function refreshLanguageButtons()
+        vietnameseButton.BackgroundColor3 = state.language == "vi" and RED or RED_DEEP
+        englishButton.BackgroundColor3 = state.language == "en" and RED or RED_DEEP
+    end
+    bind(vietnameseButton.Activated, function()
+        state.language = "vi"
+        refreshLanguageButtons()
+        if applyLanguage then applyLanguage() end
+        notify()
+    end)
+    bind(englishButton.Activated, function()
+        state.language = "en"
+        refreshLanguageButtons()
+        if applyLanguage then applyLanguage() end
+        notify()
+    end)
+    refreshLanguageButtons()
     local fruitDevilTab = choiceButton(fruitPage, "DEVIL FRUIT",
         UDim2.fromOffset(12, 12), UDim2.fromOffset(269, 34))
     local fruitRaidTab = choiceButton(fruitPage, "ĐỘT KÍCH",
@@ -1003,6 +1370,9 @@ local function createItachiUI(onChange, imageAsset)
         otherPage.Visible = tab == "other"
         fruitPage.Visible = tab == "fruit"
         espPage.Visible = tab == "esp"
+        combatPage.Visible = tab == "combat"
+        settingsPage.Visible = tab == "settings"
+        playerList.Visible = false
         picker.Visible = false
         autoQuestButton.Visible = tab == "fam" and state.mode ~= "level"
         homeTab.BackgroundColor3 = home and RED or RED_DEEP
@@ -1010,6 +1380,8 @@ local function createItachiUI(onChange, imageAsset)
         otherTab.BackgroundColor3 = tab == "other" and RED or RED_DEEP
         fruitTab.BackgroundColor3 = tab == "fruit" and RED or RED_DEEP
         espTab.BackgroundColor3 = tab == "esp" and RED or RED_DEEP
+        combatTab.BackgroundColor3 = tab == "combat" and RED or RED_DEEP
+        settingsTab.BackgroundColor3 = tab == "settings" and RED or RED_DEEP
         modeMenu.Visible = false
         countMenu.Visible = false
         statMenu.Visible = false
@@ -1022,9 +1394,125 @@ local function createItachiUI(onChange, imageAsset)
     bind(otherTab.Activated, function() showTab("other") end)
     bind(fruitTab.Activated, function() showTab("fruit") end)
     bind(espTab.Activated, function() showTab("esp") end)
+    bind(combatTab.Activated, function() showTab("combat") end)
+    bind(settingsTab.Activated, function() showTab("settings") end)
     showTab("home")
 
-    local revealButtons = { homeTab, famTab, otherTab, fruitTab, espTab }
+    local translations = {
+        { "CHIẾN ĐẤU • NGƯỜI CHƠI", "COMBAT • PLAYERS" },
+        { "AIM NGƯỜI CHƠI", "PLAYER AIM" },
+        { "CHỌN NGƯỜI CHƠI", "SELECT PLAYER" },
+        { "GẦN NHẤT", "NEAREST" },
+        { "THEO TÊN", "BY NAME" },
+        { "TỐC ĐỘ", "SPEED" },
+        { "ĐỘ CAO NHẢY", "JUMP POWER" },
+        { "CÀI ĐẶT", "SETTINGS" },
+        { "NGÔN NGỮ", "LANGUAGE" },
+        { "TIẾNG VIỆT", "VIETNAMESE" },
+        { "TỐI ƯU HIỆU ỨNG", "EFFECT OPTIMIZATION" },
+        { "Menu tự giảm Bloom/SunRays khi mở.",
+            "The menu reduces Bloom/SunRays on startup." },
+        { "BOOST ĐỒ HỌA", "GRAPHICS BOOST" },
+        { "ĐI TRÊN NƯỚC", "WALK ON WATER" },
+        { "Boost tắt thêm hiệu ứng và bóng cục bộ; không đổi cài đặt Roblox.",
+            "Boost disables local effects and shadows; Roblox settings stay unchanged." },
+        { "Tùy chọn được giữ tối đa 1 giờ sau lần sử dụng cuối.",
+            "Options expire one hour after the last use." },
+        { "DỊCH CHUYỂN TRONG BIỂN HIỆN TẠI", "TRAVEL IN CURRENT SEA" },
+        { "Danh sách lấy từ đảo và NPC đã tải trong biển này.",
+            "Lists show loaded islands and NPCs in this sea." },
+        { "DỊCH CHUYỂN ĐẾN", "TRAVEL TO" },
+        { "DỊCH CHUYỂN", "TRAVEL" },
+        { "QUAY LẠI", "BACK" },
+        { "CHƯA CÓ ĐIỂM ĐÃ TẢI", "NO LOADED DESTINATIONS" },
+        { "ĐẢO", "ISLAND" },
+        { "Aim khóa camera vào mục tiêu; sát thương do trò chơi xác thực.",
+            "Aim locks the camera; the game validates damage." },
+        { "ĐANG CHẠY", "RUNNING" },
+        { "ỔN ĐỊNH", "STABLE" },
+        { "KHÔNG ỔN ĐỊNH", "UNSTABLE" },
+        { "ĐÁNH NHANH", "FAST ATTACK" },
+        { "Hoạt động khi Auto Fam chạy", "Active while Auto Farm runs" },
+        { "GOM QUÁI", "GROUP ENEMIES" },
+        { "Theo số lượng đã chọn ở tab Fam", "Uses the count selected in Farm" },
+        { "KATAKURI • TIẾN ĐỘ MỞ CỔNG", "KATAKURI • GATE PROGRESS" },
+        { "ĐẢO / SỰ KIỆN ĐANG TẢI", "LOADED ISLANDS / EVENTS" },
+        { "ESP TRÁI ÁC QUỶ", "FRUIT ESP" },
+        { "ESP NGƯỜI CHƠI", "PLAYER ESP" },
+        { "ESP QUÁI", "ENEMY ESP" },
+        { "ESP M • KHOẢNG CÁCH", "ESP M • DISTANCE" },
+        { "Tất cả ESP đều bật/tắt được. ESP M hiện mét tới người chơi",
+            "All ESP options can be toggled. ESP M shows player distance" },
+        { "và thêm khoảng cách cho ESP trái / quái khi các mục đó bật.",
+            "and fruit/enemy distance when their ESP is enabled." },
+        { "TỰ CỘNG CHỈ SỐ", "AUTO STATS" },
+        { "CỘNG CHỈ SỐ", "STATS" },
+        { "NĂNG LƯỢNG", "ENERGY" },
+        { "PHÒNG THỦ", "DEFENSE" },
+        { "KIẾM", "SWORD" },
+        { "SÚNG", "GUN" },
+        { "TRÁI", "FRUIT" },
+        { "CHỌN VŨ KHÍ", "SELECT WEAPON" },
+        { "TỰ NHẬN NHIỆM VỤ", "AUTO QUEST" },
+        { "Đang chạy", "Running" },
+        { "Đang tắt", "Stopped" },
+        { "BẬT SẴN", "READY" },
+        { "BẬT", "ON" },
+        { "TẮT", "OFF" },
+    }
+    local originals = setmetatable({}, { __mode = "k" })
+    local lastRendered = setmetatable({}, { __mode = "k" })
+    local translating = false
+    local function english(text)
+        for _, pair in ipairs(translations) do
+            local from, to = pair[1], pair[2]
+            local pieces, cursor = {}, 1
+            while true do
+                local first, last = text:find(from, cursor, true)
+                if not first then break end
+                pieces[#pieces + 1] = text:sub(cursor, first - 1)
+                pieces[#pieces + 1] = to
+                cursor = last + 1
+            end
+            if #pieces > 0 then
+                pieces[#pieces + 1] = text:sub(cursor)
+                text = table.concat(pieces)
+            end
+        end
+        return text
+    end
+    applyLanguage = function()
+        if translating then return end
+        translating = true
+        for object, original in pairs(originals) do
+            if object.Parent then
+                local rendered = state.language == "en" and english(original) or original
+                lastRendered[object] = rendered
+                object.Text = rendered
+            end
+        end
+        translating = false
+    end
+    for _, object in ipairs(gui:GetDescendants()) do
+        if object:IsA("TextLabel") or object:IsA("TextButton") then
+            originals[object] = object.Text
+            lastRendered[object] = object.Text
+            bind(object:GetPropertyChangedSignal("Text"), function()
+                if translating or object.Text == lastRendered[object] then return end
+                originals[object] = object.Text
+                if state.language == "en" then
+                    translating = true
+                    lastRendered[object] = english(originals[object])
+                    object.Text = lastRendered[object]
+                    translating = false
+                end
+            end)
+        end
+    end
+    applyLanguage()
+
+    local revealButtons = { homeTab, famTab, otherTab, fruitTab, espTab,
+        combatTab, settingsTab }
     table.insert(revealButtons, modeSquare)
     table.insert(revealButtons, autoQuestButton)
     table.insert(revealButtons, weaponSquare)
@@ -1295,6 +1783,7 @@ local function createItachiUI(onChange, imageAsset)
     task.delay(2, playIntro)
 
     local clock, perfFrames, fireLast = 0, 0, 0
+    local sessionStarted = os.clock()
     local perfWindowStart = os.clock()
     bind(RunService.RenderStepped, function(delta)
         if not gui.Parent then return end
@@ -1307,6 +1796,20 @@ local function createItachiUI(onChange, imageAsset)
             local ms = ok and math.floor(ping * 1000 + 0.5) or 0
             perfLabel.Text = "●  " .. fps .. " FPS  •  " .. ms .. " ms"
             homePerf.Text = "FPS  " .. fps .. "     PING  " .. ms .. " ms"
+            local elapsed = math.floor(os.clock() - sessionStarted)
+            local duration = string.format("%02d:%02d:%02d",
+                math.floor(elapsed / 3600), math.floor(elapsed / 60) % 60,
+                elapsed % 60)
+            local stable = (perfFrames / perfElapsed) >= 15 and
+                (not ok or ms < 350)
+            homeHealthDot.BackgroundColor3 = stable and
+                Color3.fromRGB(56, 236, 115) or Color3.fromRGB(242, 71, 82)
+            homeRuntime.Text = (stable and "ỔN ĐỊNH" or "KHÔNG ỔN ĐỊNH") ..
+                " • " .. duration
+            local data = player:FindFirstChild("Data")
+            local level = data and data:FindFirstChild("Level")
+            homeAccount.Text = "@" .. player.Name .. " • LV " ..
+                tostring(level and level.Value or "...")
             perfWindowStart, perfFrames = os.clock(), 0
         end
         local spin = (clock * 95) % 360
@@ -1315,6 +1818,13 @@ local function createItachiUI(onChange, imageAsset)
         emblemFallback.Rotation = spin
         launcherFallback.Rotation = spin
         if intro.Visible then introLogo.Rotation = (clock * 340) % 360 end
+        if avatarViewport.Visible and panel.Visible and homePage.Visible then
+            if not avatarDrag then avatarAngle += delta * 0.65 end
+            avatarCamera.CFrame = CFrame.lookAt(avatarCenter +
+                Vector3.new(math.sin(avatarAngle) * avatarRadius,
+                    avatarRadius * 0.12,
+                    math.cos(avatarAngle) * avatarRadius), avatarCenter)
+        end
         if not panel.Visible then return end
         local pointer = UserInputService:GetMouseLocation()
         local center = panel.AbsolutePosition + panel.AbsoluteSize * 0.5
@@ -1420,23 +1930,7 @@ local function createItachiUI(onChange, imageAsset)
                 end
             end
         end,
-        getState = function()
-            return { enabled = state.enabled, weapon = state.weapon,
-                count = state.count, mode = state.mode,
-                statsEnabled = state.statsEnabled, statChoice = state.statChoice,
-                autoQuest = state.autoQuest, autoChest = state.autoChest,
-                stopRare = state.stopRare, autoRandom = state.autoRandom,
-                autoStore = state.autoStore, sniperFruit = state.sniperFruit,
-                autoSniper = state.autoSniper, raidName = state.raidName,
-                useLowFruit = state.useLowFruit, autoRaid = state.autoRaid,
-                espFruit = state.espFruit, espPlayers = state.espPlayers,
-                espMobs = state.espMobs,
-                espDistance = state.espDistance,
-                autoFortress = state.autoFortress,
-                autoCakeV1 = state.autoCakeV1,
-                autoCakeV2 = state.autoCakeV2,
-                autoDarkbeard = state.autoDarkbeard }
-        end,
+        getState = snapshot,
         setEnabled = function(_, value)
             state.enabled = value == true
             syncChoices()
@@ -2017,27 +2511,38 @@ return function(onStatus)
 
     local function tweenTo(token, root, destination, label)
         if not live(token) or not root.Parent then return false end
-        local distance = (root.Position - destination).Magnitude
-        if distance < 3 then return true end
         status(label)
-        local tween = TweenService:Create(root, TweenInfo.new(math.max(distance / 225, 0.10), Enum.EasingStyle.Linear), {
-            CFrame = CFrame.new(destination),
-        })
-        activeTween = tween
-        tween:Play()
-        local lastPosition, lastMovement = root.Position, os.clock()
-        while live(token) and root.Parent and tween.PlaybackState == Enum.PlaybackState.Playing do
-            task.wait(0.05)
-            if (root.Position - lastPosition).Magnitude > 2 then
-                lastPosition, lastMovement = root.Position, os.clock()
-            elseif os.clock() - lastMovement > 3 then
-                tween:Cancel()
-                status("Game đang chặn di chuyển; đã dừng bay để tránh giật")
-                break
+        local steps = 0
+        local maxSteps = math.ceil((root.Position - destination).Magnitude / 450) + 5
+        while live(token) and root.Parent and
+            (root.Position - destination).Magnitude > 9 do
+            steps += 1
+            if steps > maxSteps then return false end
+            local difference = destination - root.Position
+            local goal = root.Position + difference.Unit * math.min(difference.Magnitude, 450)
+            local speed = difference.Magnitude > 1000 and 185 or 225
+            local tween = TweenService:Create(root,
+                TweenInfo.new(math.max((goal - root.Position).Magnitude / speed, 0.10),
+                    Enum.EasingStyle.Linear), { CFrame = CFrame.new(goal) })
+            activeTween = tween
+            tween:Play()
+            local lastPosition, lastMovement = root.Position, os.clock()
+            while live(token) and root.Parent and
+                tween.PlaybackState == Enum.PlaybackState.Playing do
+                task.wait(0.05)
+                if (root.Position - lastPosition).Magnitude > 2 then
+                    lastPosition, lastMovement = root.Position, os.clock()
+                elseif os.clock() - lastMovement > 3 then
+                    tween:Cancel()
+                    status("Game đang chặn di chuyển; đã dừng bay để tránh giật")
+                    break
+                end
             end
+            if tween.PlaybackState == Enum.PlaybackState.Playing then tween:Cancel() end
+            if activeTween == tween then activeTween = nil end
+            if not live(token) or not root.Parent or
+                (root.Position - goal).Magnitude > 16 then return false end
         end
-        if not live(token) or not root.Parent then tween:Cancel() end
-        if activeTween == tween then activeTween = nil end
         return live(token) and root.Parent ~= nil and (root.Position - destination).Magnitude < 9
     end
 
@@ -2941,22 +3446,95 @@ return function(report)
         local _, root = character()
         if not root then return false end
         if motion then motion:Cancel() end
-        local distance = (root.Position - destination).Magnitude
-        if distance < 5 then return true end
-        local tween = TweenService:Create(root,
-            TweenInfo.new(math.max(distance / 225, 0.10), Enum.EasingStyle.Linear),
-            {CFrame = CFrame.new(destination)})
-        motion = tween
-        tween:Play()
-        local started = os.clock()
-        while alive and active() and tween.PlaybackState == Enum.PlaybackState.Playing do
-            if os.clock() - started > math.max(distance / 100, 4) + 5 then break end
-            task.wait(0.1)
+        local steps = 0
+        local maxSteps = math.ceil((root.Position - destination).Magnitude / 320) + 5
+        while alive and active() and root.Parent and
+            (root.Position - destination).Magnitude > 10 do
+            steps += 1
+            if steps > maxSteps then return false end
+            local delta = destination - root.Position
+            local goal = root.Position + delta.Unit * math.min(delta.Magnitude, 320)
+            local segmentDistance = (goal - root.Position).Magnitude
+            local speed = segmentDistance > 120 and 175 or 215
+            local tween = TweenService:Create(root,
+                TweenInfo.new(math.max(segmentDistance / speed, 0.10),
+                    Enum.EasingStyle.Linear), { CFrame = CFrame.new(goal) })
+            motion = tween
+            tween:Play()
+            local lastPosition, lastProgress = root.Position, os.clock()
+            while alive and active() and root.Parent and
+                tween.PlaybackState == Enum.PlaybackState.Playing do
+                task.wait(0.07)
+                if (root.Position - lastPosition).Magnitude > 1 then
+                    lastPosition, lastProgress = root.Position, os.clock()
+                elseif os.clock() - lastProgress > 2.5 then
+                    tween:Cancel()
+                    status("Đường bay bị chặn; đang thử lại an toàn")
+                    break
+                end
+            end
+            if tween.PlaybackState == Enum.PlaybackState.Playing then tween:Cancel() end
+            if motion == tween then motion = nil end
+            if not alive or not active() or not root.Parent or
+                (root.Position - goal).Magnitude > 16 then return false end
         end
-        if tween.PlaybackState == Enum.PlaybackState.Playing then tween:Cancel() end
-        if motion == tween then motion = nil end
         return alive and active() and root.Parent ~= nil and
-            (root.Position - destination).Magnitude < 12
+            (root.Position - destination).Magnitude <= 12
+    end
+    local function flyTo(destination, active)
+        local _, root = character()
+        if not root then return false end
+        if destination.Y < -500 then
+            if root.Position.Y > -500 then return false end
+            return moveTo(destination, active)
+        end
+        local entrance
+        if destination.X > 50000 and root.Position.X < 50000 then
+            entrance = Vector3.new(61164, 12, 1820)
+        elseif root.Position.X > 50000 and destination.X < 50000 then
+            entrance = Vector3.new(3865, 5, -1926)
+        elseif destination.Y > 5000 and root.Position.Y < 3000 then
+            entrance = Vector3.new(-7895, 5547, -380)
+        elseif destination.Y > 700 and root.Position.Y < 300 then
+            entrance = Vector3.new(-4608, 873, -1668)
+        elseif destination.Z > 30000 and root.Position.Z < 30000 then
+            entrance = Vector3.new(923, 127, 32853)
+        end
+        if entrance then
+            local remote = comm()
+            if not remote then return false end
+            local before = root.Position
+            status("Đang qua cổng đến khu vực khác")
+            local ok = pcall(function()
+                remote:InvokeServer("requestEntrance", entrance)
+            end)
+            if not ok then return false end
+            for _ = 1, 20 do
+                if not active() then return false end
+                if (root.Position - before).Magnitude > 100 then break end
+                task.wait(0.1)
+            end
+            if (root.Position - before).Magnitude <= 100 then return false end
+        end
+        local horizontal = Vector3.new(destination.X - root.Position.X, 0,
+            destination.Z - root.Position.Z)
+        if horizontal.Magnitude > 100 then
+            local cruise = math.max(65, root.Position.Y + 55, destination.Y + 65)
+            local params = RaycastParams.new()
+            params.FilterType = Enum.RaycastFilterType.Exclude
+            params.FilterDescendantsInstances = player.Character and
+                { player.Character } or {}
+            for _ = 1, 5 do
+                if not workspace:Raycast(Vector3.new(root.Position.X, cruise,
+                    root.Position.Z), horizontal, params) then break end
+                cruise += 65
+            end
+            if not moveTo(Vector3.new(root.Position.X, cruise, root.Position.Z),
+                active) then return false end
+            if not moveTo(Vector3.new(destination.X, cruise, destination.Z),
+                active) then return false end
+        end
+        return moveTo(destination, active)
     end
     local function rareFound()
         for _, name in ipairs({"God's Chalice", "Fist of Darkness", "Hallow Essence"}) do
@@ -3016,7 +3594,7 @@ return function(report)
                     local chest = chestPart()
                     if chest then
                         status("Đang tới rương " .. chest.Name)
-                        local reached = moveTo(chest.Position + Vector3.new(0, 2, 0),
+                        local reached = flyTo(chest.Position + Vector3.new(0, 2, 0),
                             function() return config.autoChest end)
                         local _, root = character()
                         if reached and root and chest.Parent then
@@ -3027,7 +3605,7 @@ return function(report)
                         local island = nextIsland()
                         if island then
                             status("Đang tìm rương ở " .. island.Name)
-                            moveTo(island.Position + Vector3.new(0, 30, 0),
+                            flyTo(island.Position + Vector3.new(0, 30, 0),
                                 function() return config.autoChest end)
                         else
                             status("Chưa thấy rương hoặc mốc đảo đang tải")
@@ -3229,11 +3807,11 @@ return function(report)
             local marker = markers and markers:FindFirstChild(markerName)
             if marker and marker:IsA("BasePart") then
                 status("Đang tới khu raid: " .. markerName)
-                moveTo(marker.Position + Vector3.new(0, 20, 0),
+                flyTo(marker.Position + Vector3.new(0, 20, 0),
                     function() return config.autoRaid end)
             elseif currentSea == 3 then
                 status("Đang tới Castle on the Sea để tìm nút raid")
-                moveTo(Vector3.new(-5097, 315, -3177),
+                flyTo(Vector3.new(-5097, 315, -3177),
                     function() return config.autoRaid end)
             else
                 status("Chưa tìm thấy khu mở raid trong biển hiện tại")
@@ -3408,19 +3986,7 @@ return function(report)
         return timer and timer:IsA("GuiObject") and timer.Visible == true
     end
     local function flyRaidTo(destination)
-        local _, root = character()
-        if not root then return false end
-        local horizontal = Vector3.new(destination.X - root.Position.X, 0,
-            destination.Z - root.Position.Z).Magnitude
-        local active = function() return config.autoRaid end
-        if horizontal > 70 then
-            local cruise = math.max(root.Position.Y, destination.Y) + 45
-            if not moveTo(Vector3.new(root.Position.X, cruise, root.Position.Z),
-                active) then return false end
-            if not moveTo(Vector3.new(destination.X, cruise, destination.Z),
-                active) then return false end
-        end
-        return moveTo(destination, active)
+        return flyTo(destination, function() return config.autoRaid end)
     end
     local function chooseRaidEnemy(island, root, enemies)
         if raidTargetIsland ~= island.Name then raidTarget = nil end
@@ -3659,7 +4225,7 @@ local function createESP()
         if not record then
             local billboard = Instance.new("BillboardGui")
             billboard.Name = "ItachiHubESPLabel"
-            billboard.Size = UDim2.fromOffset(220, 30)
+            billboard.Size = UDim2.fromOffset(240, 46)
             billboard.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
             billboard.AlwaysOnTop = true
             billboard.LightInfluence = 0
@@ -3674,6 +4240,7 @@ local function createESP()
             textLabel.TextSize = 14
             textLabel.Font = Enum.Font.GothamBold
             textLabel.TextTruncate = Enum.TextTruncate.AtEnd
+            textLabel.TextWrapped = true
             textLabel.Parent = billboard
             local corner = Instance.new("UICorner")
             corner.CornerRadius = UDim.new(0, 7)
@@ -3687,7 +4254,7 @@ local function createESP()
         record.label.TextColor3 = color
         if config.espDistance then
             local meters = tostring(math.floor(distance * 0.28 + 0.5)) .. "m"
-            record.label.Text = name ~= "" and (name .. "  •  " .. meters) or meters
+            record.label.Text = name ~= "" and (meters .. "\n" .. name) or meters
         else
             record.label.Text = name
         end
@@ -3822,11 +4389,505 @@ return createESP
 
 end)()
 
+local createCombat = (function()
+-- Local player controls. Aim follows the camera; server-side hit validation
+-- remains the game's responsibility.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local player = Players.LocalPlayer
+
+local function createCombat()
+    local config = { aimEnabled = false, aimMode = "nearest", aimTarget = nil,
+        speedEnabled = false, speedValue = 16,
+        jumpEnabled = false, jumpValue = 50, graphicsBoost = false,
+        waterWalk = false }
+    local originals = {}
+    local effects = {}
+    local alive = true
+    local lastMovement = 0
+    local waterPlatform = Instance.new("Part")
+    waterPlatform.Name = "ItachiHubWaterWalk"
+    waterPlatform.Size = Vector3.new(9, 0.8, 9)
+    waterPlatform.Anchored = true
+    waterPlatform.CanCollide = false
+    waterPlatform.CanTouch = false
+    waterPlatform.CanQuery = false
+    waterPlatform.Transparency = 1
+    waterPlatform.Parent = workspace
+    local renderName = "ItachiHubAim_" .. tostring(player.UserId)
+
+    local function captureEffect(effect)
+        if effect:IsA("PostEffect") and effects[effect] == nil then
+            effects[effect] = effect.Enabled
+        end
+    end
+    for _, effect in ipairs(Lighting:GetDescendants()) do captureEffect(effect) end
+    local effectConnection = Lighting.DescendantAdded:Connect(function(effect)
+        captureEffect(effect)
+        if not alive or not effect:IsA("PostEffect") then return end
+        if config.graphicsBoost or effect:IsA("BloomEffect") or
+            effect:IsA("SunRaysEffect") then
+            pcall(function() effect.Enabled = false end)
+        end
+    end)
+    local originalShadows = Lighting.GlobalShadows
+    local terrain = workspace:FindFirstChildOfClass("Terrain")
+    local originalDecoration
+    if terrain then
+        pcall(function() originalDecoration = terrain.Decoration end)
+    end
+    local function graphics()
+        for effect, original in pairs(effects) do
+            if effect.Parent then
+                local reduce = config.graphicsBoost or effect:IsA("BloomEffect") or
+                    effect:IsA("SunRaysEffect")
+                pcall(function() effect.Enabled = reduce and false or original end)
+            else
+                effects[effect] = nil
+            end
+        end
+        pcall(function()
+            Lighting.GlobalShadows = config.graphicsBoost and false or originalShadows
+        end)
+        if terrain and originalDecoration ~= nil then
+            pcall(function()
+                terrain.Decoration = config.graphicsBoost and false or originalDecoration
+            end)
+        end
+    end
+    graphics() -- Mild default reduction whenever the hub starts.
+
+    local function restoreHumanoid(humanoid)
+        local saved = originals[humanoid]
+        if not saved or not humanoid.Parent then return end
+        pcall(function()
+            if saved.speedApplied then humanoid.WalkSpeed = saved.speed end
+            if saved.jumpApplied then
+                humanoid.UseJumpPower = saved.useJumpPower
+                humanoid.JumpPower = saved.jumpPower
+                humanoid.JumpHeight = saved.jumpHeight
+            end
+        end)
+        originals[humanoid] = nil
+    end
+    local function movement()
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if not humanoid then return end
+        if not config.speedEnabled and not config.jumpEnabled and
+            not originals[humanoid] then return end
+        if not originals[humanoid] then
+            originals[humanoid] = { speed = humanoid.WalkSpeed,
+                jumpPower = humanoid.JumpPower, jumpHeight = humanoid.JumpHeight,
+                useJumpPower = humanoid.UseJumpPower,
+                speedApplied = false, jumpApplied = false }
+        end
+        local saved = originals[humanoid]
+        if config.speedEnabled then
+            humanoid.WalkSpeed = math.clamp(config.speedValue, 1, 200)
+            saved.speedApplied = true
+        elseif saved.speedApplied then
+            humanoid.WalkSpeed = saved.speed
+            saved.speedApplied = false
+        end
+        if config.jumpEnabled then
+            humanoid.UseJumpPower = true
+            humanoid.JumpPower = math.clamp(config.jumpValue, 1, 200)
+            saved.jumpApplied = true
+        elseif saved.jumpApplied then
+            humanoid.UseJumpPower = saved.useJumpPower
+            humanoid.JumpPower = saved.jumpPower
+            humanoid.JumpHeight = saved.jumpHeight
+            saved.jumpApplied = false
+        end
+        if not saved.speedApplied and not saved.jumpApplied then
+            originals[humanoid] = nil
+        end
+    end
+    local movementConnection = RunService.Heartbeat:Connect(function()
+        if not alive or os.clock() - lastMovement < 0.12 then return end
+        lastMovement = os.clock()
+        movement()
+        waterPlatform.CanCollide = false
+        if config.waterWalk then
+            local character = player.Character
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            if root then
+                local params = RaycastParams.new()
+                params.FilterType = Enum.RaycastFilterType.Exclude
+                params.FilterDescendantsInstances = { character, waterPlatform }
+                params.IgnoreWater = false
+                local hit = workspace:Raycast(root.Position + Vector3.new(0, 3, 0),
+                    Vector3.new(0, -65, 0), params)
+                if hit and hit.Material == Enum.Material.Water then
+                    waterPlatform.Position = Vector3.new(root.Position.X,
+                        hit.Position.Y + 0.25, root.Position.Z)
+                    waterPlatform.CanCollide = true
+                end
+            end
+        end
+    end)
+
+    local function validTarget(other)
+        if not other or other == player or not other.Character then return end
+        local model = other.Character
+        local head = model:FindFirstChild("Head") or model:FindFirstChild("HumanoidRootPart")
+        local humanoid = model:FindFirstChildOfClass("Humanoid")
+        if head and humanoid and humanoid.Health > 0 then return head end
+    end
+    local function findTarget(camera)
+        if config.aimMode == "selected" then
+            for _, other in ipairs(Players:GetPlayers()) do
+                if other.UserId == config.aimTarget then
+                    return validTarget(other)
+                end
+            end
+            return nil
+        end
+        local origin = player.Character and
+            player.Character:FindFirstChild("HumanoidRootPart")
+        local from = origin and origin.Position or camera.CFrame.Position
+        local best, distance = nil, math.huge
+        for _, other in ipairs(Players:GetPlayers()) do
+            local head = validTarget(other)
+            if head then
+                local current = (head.Position - from).Magnitude
+                if current < distance then best, distance = head, current end
+            end
+        end
+        return best
+    end
+    RunService:BindToRenderStep(renderName, Enum.RenderPriority.Camera.Value + 1,
+        function()
+            if not alive or not config.aimEnabled then return end
+            local camera = workspace.CurrentCamera
+            if not camera then return end
+            local head = findTarget(camera)
+            if not head then return end
+            local position = head.Position + head.AssemblyLinearVelocity * 0.035
+            camera.CFrame = CFrame.lookAt(camera.CFrame.Position, position)
+        end)
+
+    return {
+        setConfig = function(_, state)
+            config.aimEnabled = state.aimEnabled == true
+            config.aimMode = state.aimMode == "selected" and "selected" or "nearest"
+            config.aimTarget = tonumber(state.aimTarget)
+            config.speedEnabled = state.speedEnabled == true
+            config.speedValue = math.clamp(tonumber(state.speedValue) or 16, 1, 200)
+            config.jumpEnabled = state.jumpEnabled == true
+            config.jumpValue = math.clamp(tonumber(state.jumpValue) or 50, 1, 200)
+            config.graphicsBoost = state.graphicsBoost == true
+            config.waterWalk = state.waterWalk == true
+            graphics()
+            movement()
+        end,
+        stop = function()
+            alive = false
+            RunService:UnbindFromRenderStep(renderName)
+            movementConnection:Disconnect()
+            effectConnection:Disconnect()
+            waterPlatform:Destroy()
+            for humanoid in pairs(originals) do restoreHumanoid(humanoid) end
+            for effect, original in pairs(effects) do
+                if effect.Parent then pcall(function() effect.Enabled = original end) end
+            end
+            pcall(function() Lighting.GlobalShadows = originalShadows end)
+            if terrain and originalDecoration ~= nil then
+                pcall(function() terrain.Decoration = originalDecoration end)
+            end
+        end,
+    }
+end
+
+return createCombat
+
+end)()
+
+local createTravel = (function()
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local player = Players.LocalPlayer
+
+local function createTravel(report)
+    local alive, generation, activeTween = true, 0, nil
+    local function status(text)
+        if type(report) == "function" then report(text) end
+    end
+    local function locations()
+        local origin = workspace:FindFirstChild("_WorldOrigin") or
+            workspace:FindFirstChild("WorldOrigin")
+        return origin and origin:FindFirstChild("Locations")
+    end
+    local function positionOf(object)
+        if not object or not object.Parent then return end
+        if object:IsA("BasePart") then return object.Position end
+        if object:IsA("Model") then
+            local part = object:FindFirstChild("HumanoidRootPart") or
+                object.PrimaryPart or object:FindFirstChildWhichIsA("BasePart", true)
+            if part then return part.Position end
+        end
+    end
+    local function list(kind)
+        local entries, seen = {}, {}
+        local function add(object, label)
+            local position = positionOf(object)
+            if not position or seen[label] then return end
+            seen[label] = true
+            entries[#entries + 1] = { label = label, object = object,
+                position = position, place = game.PlaceId, kind = kind }
+        end
+        if kind == "island" then
+            local markers = locations()
+            if markers then
+                for _, marker in ipairs(markers:GetChildren()) do
+                    if marker:IsA("BasePart") and
+                        not marker.Name:match("^Island %d+$") then
+                        add(marker, marker.Name)
+                    end
+                end
+            end
+            local map = workspace:FindFirstChild("Map")
+            if map then
+                for _, island in ipairs(map:GetChildren()) do
+                    if island:IsA("Model") or island:IsA("BasePart") then
+                        add(island, island.Name)
+                    end
+                end
+            end
+        elseif kind == "npc" then
+            local npcFolder = workspace:FindFirstChild("NPCs")
+            if npcFolder then
+                for _, object in ipairs(npcFolder:GetDescendants()) do
+                    if object:IsA("Model") and
+                        object:FindFirstChildOfClass("Humanoid") then
+                        add(object, object.Name)
+                    end
+                end
+            end
+            local map = workspace:FindFirstChild("Map")
+            if map then
+                for _, object in ipairs(map:GetDescendants()) do
+                    if object:IsA("Model") and
+                        object:FindFirstChildOfClass("Humanoid") then
+                        add(object, object.Name)
+                    end
+                end
+            end
+        end
+        table.sort(entries, function(a, b) return a.label < b.label end)
+        return entries
+    end
+    local function rootPart()
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        local hum = character and character:FindFirstChildOfClass("Humanoid")
+        if root and hum and hum.Health > 0 then return character, root, hum end
+    end
+    local function live(token)
+        return alive and generation == token
+    end
+    local function segment(token, root, destination)
+        local steps = 0
+        local maxSteps = math.ceil((root.Position - destination).Magnitude / 300) + 5
+        while live(token) and root.Parent and
+            (root.Position - destination).Magnitude > 7 do
+            steps += 1
+            if steps > maxSteps then return false end
+            local difference = destination - root.Position
+            local length = difference.Magnitude
+            local goal = root.Position + difference.Unit * math.min(length, 300)
+            local tween = TweenService:Create(root,
+                TweenInfo.new(math.max((goal - root.Position).Magnitude / 155, 0.1),
+                    Enum.EasingStyle.Linear), { CFrame = CFrame.new(goal) })
+            activeTween = tween
+            tween:Play()
+            local lastPosition, lastProgress = root.Position, os.clock()
+            while live(token) and root.Parent and
+                tween.PlaybackState == Enum.PlaybackState.Playing do
+                task.wait(0.07)
+                if (root.Position - lastPosition).Magnitude > 1 then
+                    lastPosition, lastProgress = root.Position, os.clock()
+                elseif os.clock() - lastProgress > 2.5 then
+                    tween:Cancel()
+                    status("Đường bay bị chặn; đã dừng an toàn")
+                    break
+                end
+            end
+            if tween.PlaybackState == Enum.PlaybackState.Playing then tween:Cancel() end
+            if activeTween == tween then activeTween = nil end
+            if not live(token) or not root.Parent then return false end
+            if (root.Position - lastPosition).Magnitude < 0.1 and
+                (root.Position - goal).Magnitude > 12 then return false end
+        end
+        return live(token) and root.Parent ~= nil and
+            (root.Position - destination).Magnitude <= 9
+    end
+    local function requestEntrance(root, destination)
+        local entrance
+        if destination.X > 50000 and root.Position.X < 50000 then
+            entrance = Vector3.new(61164, 12, 1820)
+        elseif root.Position.X > 50000 and destination.X < 50000 then
+            entrance = Vector3.new(3865, 5, -1926)
+        elseif destination.Y > 5000 and root.Position.Y < 3000 then
+            entrance = Vector3.new(-7895, 5547, -380)
+        elseif destination.Y > 700 and root.Position.Y < 300 then
+            entrance = Vector3.new(-4608, 873, -1668)
+        elseif destination.Z > 30000 and root.Position.Z < 30000 then
+            entrance = Vector3.new(923, 127, 32853)
+        end
+        if not entrance then return true end
+        local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+        local comm = remotes and remotes:FindFirstChild("CommF_")
+        if not comm then return false end
+        local before = root.Position
+        status("Đang qua cổng đến khu vực khác")
+        local ok = pcall(function() comm:InvokeServer("requestEntrance", entrance) end)
+        if not ok then return false end
+        for _ = 1, 20 do
+            if (root.Position - before).Magnitude > 100 then return true end
+            task.wait(0.1)
+        end
+        return false
+    end
+    local function go(entry)
+        if type(entry) ~= "table" or entry.place ~= game.PlaceId then
+            status("Danh sách đã cũ; hãy mở lại danh sách ở biển hiện tại")
+            return
+        end
+        generation += 1
+        local token = generation
+        if activeTween then activeTween:Cancel(); activeTween = nil end
+        task.spawn(function()
+            local character, root, hum = rootPart()
+            if not root then status("Chờ nhân vật xuất hiện"); return end
+            hum.Sit = false
+            local destination = positionOf(entry.object) or entry.position
+            if typeof(destination) ~= "Vector3" then
+                status("Không tìm thấy điểm đến"); return
+            end
+            if destination.Y < -500 and root.Position.Y > -500 then
+                status("Đảo dưới nước cần đi bằng lối vào của trò chơi")
+                return
+            end
+            if not requestEntrance(root, destination) or not live(token) then
+                status("Không qua được cổng; hãy thử lại")
+                return
+            end
+            local collision = {}
+            local noclip = RunService.Stepped:Connect(function()
+                if not live(token) then return end
+                for _, part in ipairs(character:GetDescendants()) do
+                    if part:IsA("BasePart") and part.CanCollide then
+                        if collision[part] == nil then collision[part] = true end
+                        part.CanCollide = false
+                    end
+                end
+            end)
+            local hover = Instance.new("BodyVelocity")
+            hover.MaxForce = Vector3.new(0, 1e8, 0)
+            hover.Velocity = Vector3.zero
+            hover.Parent = root
+            local ok = true
+            local cruise = math.max(65, root.Position.Y + 55, destination.Y + 65)
+            local horizontal = Vector3.new(destination.X - root.Position.X, 0,
+                destination.Z - root.Position.Z)
+            if horizontal.Magnitude > 70 then
+                local params = RaycastParams.new()
+                params.FilterType = Enum.RaycastFilterType.Exclude
+                params.FilterDescendantsInstances = { character }
+                for _ = 1, 5 do
+                    local start = Vector3.new(root.Position.X, cruise, root.Position.Z)
+                    if not workspace:Raycast(start, horizontal, params) then break end
+                    cruise += 65
+                end
+                status("Đang bay từ từ tới " .. entry.label)
+                ok = segment(token, root,
+                    Vector3.new(root.Position.X, cruise, root.Position.Z))
+                if ok then ok = segment(token, root,
+                    Vector3.new(destination.X, cruise, destination.Z)) end
+            end
+            if ok then
+                local offset = entry.kind == "npc" and 4 or 20
+                ok = segment(token, root, destination + Vector3.new(0, offset, 0))
+            end
+            noclip:Disconnect()
+            hover:Destroy()
+            for part, previous in pairs(collision) do
+                if part.Parent then part.CanCollide = previous end
+            end
+            if live(token) then
+                status(ok and ("Đã đến " .. entry.label) or
+                    ("Chưa tới được " .. entry.label .. "; hãy thử lại"))
+            end
+        end)
+    end
+    return {
+        list = function(_, kind) return list(kind) end,
+        go = function(_, entry) go(entry) end,
+        stop = function()
+            alive = false
+            generation += 1
+            if activeTween then activeTween:Cancel() end
+        end,
+    }
+end
+
+return createTravel
+
+end)()
+
 local farmController
 local extrasController
 local espController
+local combatController
+local travelController
 local menu
 local pendingState
+local lastStateRevision = 0
+local HttpService = game:GetService("HttpService")
+local preferenceFile = "itachihub_preferences_" ..
+    tostring(game:GetService("Players").LocalPlayer.UserId) .. ".json"
+local preferenceKeys = { "enabled", "weapon", "count", "mode",
+    "statsEnabled", "statChoice", "autoQuest", "autoChest", "stopRare",
+    "autoRandom", "autoStore", "sniperFruit", "autoSniper", "raidName",
+    "useLowFruit", "autoRaid", "espFruit", "espPlayers", "espMobs",
+    "espDistance", "autoFortress", "autoCakeV1", "autoCakeV2",
+    "autoDarkbeard", "aimEnabled", "aimMode", "aimTarget",
+    "speedEnabled", "speedValue", "jumpEnabled", "jumpValue",
+    "graphicsBoost", "language", "waterWalk" }
+local function loadPreferences()
+    if type(readfile) ~= "function" or type(isfile) ~= "function" then return end
+    local ok, saved = pcall(function()
+        if not isfile(preferenceFile) then return end
+        return HttpService:JSONDecode(readfile(preferenceFile))
+    end)
+    if not ok or type(saved) ~= "table" or
+        type(saved.updatedAt) ~= "number" or
+        os.time() - saved.updatedAt >= 3600 or
+        saved.userId ~= game:GetService("Players").LocalPlayer.UserId then return end
+    local values = {}
+    for _, key in ipairs(preferenceKeys) do
+        local value = saved.state and saved.state[key]
+        if type(value) == "boolean" or type(value) == "string" or
+            type(value) == "number" then values[key] = value end
+    end
+    return values
+end
+local function savePreferences(state)
+    if type(writefile) ~= "function" then return end
+    local values = {}
+    for _, key in ipairs(preferenceKeys) do values[key] = state[key] end
+    pcall(function()
+        writefile(preferenceFile, HttpService:JSONEncode({
+            userId = game:GetService("Players").LocalPlayer.UserId,
+            updatedAt = os.time(), state = values,
+        }))
+    end)
+end
 local statsEnabled, statsChoice, statsGeneration = false, "Vo", 0
 local statNames = { Vo = "Melee", PhongThu = "Defense", Kiem = "Sword",
     Sung = "Gun", Trai = "Demon Fruit", NangLuong = "Melee" }
@@ -3917,10 +4978,16 @@ local function selectedBoss(state)
     end
 end
 local function applyState(state)
+    if type(state._revision) == "number" then
+        if state._revision <= lastStateRevision then return end
+        lastStateRevision = state._revision
+    end
     pendingState = state
     applyStats(state)
     if extrasController then extrasController:setConfig(state) end
     if espController then espController:setConfig(state) end
+    if combatController then combatController:setConfig(state) end
+    savePreferences(state)
     if not farmController then return end
     local bossKey, bossMode = selectedBoss(state)
     if state.autoChest or state.autoRaid or bossKey then
@@ -3939,25 +5006,14 @@ local function applyState(state)
     end
     if state.enabled and accepted == false and menu then
         menu:setEnabled(false)
-        pendingState = { enabled = false, weapon = state.weapon,
-            count = state.count, mode = state.mode or "level",
-            statsEnabled = state.statsEnabled, statChoice = state.statChoice,
-            autoQuest = state.autoQuest, autoChest = state.autoChest,
-            stopRare = state.stopRare, autoRandom = state.autoRandom,
-            autoStore = state.autoStore, sniperFruit = state.sniperFruit,
-            autoSniper = state.autoSniper, raidName = state.raidName,
-            useLowFruit = state.useLowFruit, autoRaid = state.autoRaid,
-            espFruit = state.espFruit, espPlayers = state.espPlayers,
-            espMobs = state.espMobs,
-            espDistance = state.espDistance,
-            autoFortress = state.autoFortress,
-            autoCakeV1 = state.autoCakeV1,
-            autoCakeV2 = state.autoCakeV2,
-            autoDarkbeard = state.autoDarkbeard }
+        state.enabled = false
+        pendingState = state
+        savePreferences(state)
     end
 end
 
-menu = createUI(applyState, nil)
+travelController = createTravel(function(message) notifyStatus(message) end)
+menu = createUI(applyState, nil, loadPreferences(), travelController)
 local espOk, espResult = pcall(createESP)
 if espOk then
     espController = espResult
@@ -3988,6 +5044,14 @@ else
     warn("ItachiHub extras: " .. tostring(extraResult))
 end
 
+local combatOk, combatResult = pcall(createCombat)
+if combatOk then
+    combatController = combatResult
+else
+    warn("ItachiHub combat: " .. tostring(combatResult))
+end
+if menu then applyState(menu:getState()) end
+
 local telemetryAlive = true
 local islandAliases = {
     mirage = { "Mirage Island", "MirageIsland", "MysticIsland" },
@@ -4013,6 +5077,12 @@ local function thirdSeaLoaded()
     return map and map:FindFirstChild("Boat Castle") ~= nil
 end
 local lastCakeProgress, nextCakeRead = nil, 0
+task.spawn(function()
+    while telemetryAlive do
+        if pendingState then savePreferences(pendingState) end
+        task.wait(120)
+    end
+end)
 task.spawn(function()
     while telemetryAlive do
         if not thirdSeaLoaded() then lastCakeProgress = nil end
@@ -4052,6 +5122,7 @@ end)
 
 environment.ItachiHubCleanup = function()
     telemetryAlive = false
+    if menu then savePreferences(menu:getState()) end
     statsEnabled = false
     statsGeneration += 1
     if farmController and type(farmController.stop) == "function" then
@@ -4062,6 +5133,12 @@ environment.ItachiHubCleanup = function()
     end
     if espController and type(espController.stop) == "function" then
         pcall(function() espController:stop() end)
+    end
+    if combatController and type(combatController.stop) == "function" then
+        pcall(function() combatController:stop() end)
+    end
+    if travelController and type(travelController.stop) == "function" then
+        pcall(function() travelController:stop() end)
     end
     if menu and type(menu.destroy) == "function" then
         pcall(function() menu:destroy() end)
