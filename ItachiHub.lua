@@ -80,13 +80,15 @@ local function createItachiUI(onChange, imageAsset)
         table.insert(connections, connection)
         return connection
     end
-    local state = { enabled = false, weapon = "Vo", count = 5, mode = "level" }
+    local state = { enabled = false, weapon = "Vo", count = 5, mode = "level",
+        statsEnabled = false, statChoice = "Vo" }
     local weaponNames = { Vo = "VÕ", Kiem = "KIẾM", Sung = "SÚNG", Trai = "TRÁI" }
     local function notify()
         if type(onChange) == "function" then
             task.spawn(onChange, {
                 enabled = state.enabled, weapon = state.weapon,
                 count = state.count, mode = state.mode,
+                statsEnabled = state.statsEnabled, statChoice = state.statChoice,
             })
         end
     end
@@ -384,14 +386,93 @@ local function createItachiUI(onChange, imageAsset)
 
     label(interior, "GOM QUÁI", UDim2.fromOffset(140, 24),
         UDim2.fromOffset(15, 184), 11, MUTED, 12)
-    local countButtons = {}
+    label(interior, "CỘNG CHỈ SỐ", UDim2.fromOffset(200, 24),
+        UDim2.fromOffset(285, 184), 11, MUTED, 12)
+    local statMenu
+    local countSquare = choiceButton(interior, "5",
+        UDim2.fromOffset(15, 211), UDim2.fromOffset(40, 38))
+    countSquare.ZIndex = 23
+    local countCurrent = choiceButton(interior, "GOM 5 QUÁI  ▾",
+        UDim2.fromOffset(61, 211), UDim2.fromOffset(205, 38))
+    countCurrent.ZIndex = 23
+    local countMenu = make("Frame", interior, {
+        Position = UDim2.fromOffset(15, 253), Size = UDim2.fromOffset(251, 81),
+        BackgroundColor3 = Color3.fromRGB(29, 12, 18),
+        BorderSizePixel = 0, Visible = false, ZIndex = 31,
+    })
+    corner(countMenu, 9)
+    stroke(countMenu, RED, 1.2)
     for i = 1, 10 do
-        countButtons[i] = choiceButton(interior, tostring(i),
-            UDim2.fromOffset(15 + (i - 1) * 54, 211),
-            UDim2.fromOffset(43, 39))
+        local number = i
+        local option = choiceButton(countMenu, tostring(i),
+            UDim2.fromOffset(5 + ((i - 1) % 5) * 49,
+                5 + math.floor((i - 1) / 5) * 37),
+            UDim2.fromOffset(44, 32))
+        option.ZIndex = 32
+        bind(option.Activated, function()
+            state.count = number
+            countSquare.Text = tostring(number)
+            countCurrent.Text = "GOM " .. tostring(number) .. " QUÁI  ▾"
+            countMenu.Visible = false
+            notify()
+        end)
     end
+    local function toggleCountMenu()
+        statMenu.Visible = false
+        countMenu.Visible = not countMenu.Visible
+    end
+    bind(countSquare.Activated, toggleCountMenu)
+    bind(countCurrent.Activated, toggleCountMenu)
+
+    local statNames = { Vo = "VÕ", Kiem = "KIẾM", Trai = "TRÁI",
+        NangLuong = "NĂNG LƯỢNG" }
+    local statSquare = choiceButton(interior, "▾",
+        UDim2.fromOffset(285, 211), UDim2.fromOffset(40, 38))
+    statSquare.ZIndex = 23
+    local statCurrent = choiceButton(interior, "VÕ",
+        UDim2.fromOffset(331, 211), UDim2.fromOffset(214, 38))
+    statCurrent.ZIndex = 23
+    statMenu = make("Frame", interior, {
+        Position = UDim2.fromOffset(285, 253), Size = UDim2.fromOffset(260, 81),
+        BackgroundColor3 = Color3.fromRGB(29, 12, 18),
+        BorderSizePixel = 0, Visible = false, ZIndex = 31,
+    })
+    corner(statMenu, 9)
+    stroke(statMenu, RED, 1.2)
+    local statOptions = { "Vo", "Kiem", "Trai", "NangLuong" }
+    for i, key in ipairs(statOptions) do
+        local choice = key
+        local option = choiceButton(statMenu, statNames[key],
+            UDim2.fromOffset(5 + ((i - 1) % 2) * 126,
+                5 + math.floor((i - 1) / 2) * 37),
+            UDim2.fromOffset(121, 32))
+        option.ZIndex = 32
+        bind(option.Activated, function()
+            state.statChoice = choice
+            statCurrent.Text = statNames[choice]
+            statMenu.Visible = false
+            notify()
+        end)
+    end
+    local function toggleStatMenu()
+        countMenu.Visible = false
+        statMenu.Visible = not statMenu.Visible
+    end
+    bind(statSquare.Activated, toggleStatMenu)
+    bind(statCurrent.Activated, toggleStatMenu)
+
+    local autoStat = choiceButton(interior, "TỰ CỘNG CHỈ SỐ     ĐANG TẮT",
+        UDim2.fromOffset(15, 260), UDim2.fromOffset(530, 31))
+    autoStat.ZIndex = 12
+    bind(autoStat.Activated, function()
+        state.statsEnabled = not state.statsEnabled
+        autoStat.Text = state.statsEnabled and
+            "TỰ CỘNG CHỈ SỐ     ĐANG BẬT" or "TỰ CỘNG CHỈ SỐ     ĐANG TẮT"
+        autoStat.BackgroundColor3 = state.statsEnabled and RED or RED_DEEP
+        notify()
+    end)
     local farm = make("TextButton", interior, {
-        Position = UDim2.fromOffset(15, 292),
+        Position = UDim2.fromOffset(15, 303),
         Size = UDim2.fromOffset(530, 62),
         BackgroundColor3 = RED_DEEP, BorderSizePixel = 0,
         Text = "", AutoButtonColor = false, ZIndex = 12,
@@ -422,12 +503,9 @@ local function createItachiUI(onChange, imageAsset)
                 TextColor3 = selected and RED_BRIGHT or WHITE,
             })
         end
-        for number, button in pairs(countButtons) do
-            local selected = state.count == number
-            tween(button, 0.18, Enum.EasingStyle.Quad, {
-                BackgroundColor3 = selected and RED or Color3.fromRGB(44, 25, 34),
-            })
-        end
+        countSquare.Text = tostring(state.count)
+        countCurrent.Text = "GOM " .. tostring(state.count) .. " QUÁI  ▾"
+        statCurrent.Text = statNames[state.statChoice]
         tween(farm, 0.22, Enum.EasingStyle.Quad, {
             BackgroundColor3 = state.enabled and RED or RED_DEEP,
         })
@@ -448,13 +526,6 @@ local function createItachiUI(onChange, imageAsset)
             notify()
         end)
     end
-    for number, button in pairs(countButtons) do
-        bind(button.Activated, function()
-            state.count = number
-            syncChoices()
-            notify()
-        end)
-    end
     bind(farm.Activated, function()
         state.enabled = not state.enabled
         syncChoices()
@@ -467,9 +538,11 @@ local function createItachiUI(onChange, imageAsset)
     for _, key in ipairs(weaponKeys) do
         table.insert(revealButtons, weaponButtons[key])
     end
-    for i = 1, 10 do
-        table.insert(revealButtons, countButtons[i])
-    end
+    table.insert(revealButtons, countSquare)
+    table.insert(revealButtons, countCurrent)
+    table.insert(revealButtons, statSquare)
+    table.insert(revealButtons, statCurrent)
+    table.insert(revealButtons, autoStat)
 
     local function makeRevealRing()
         local ring = make("Frame", stage, {
@@ -594,6 +667,8 @@ local function createItachiUI(onChange, imageAsset)
             shine.Visible = false
             modeMenu.Visible = false
             modeSquare.Text = "▼"
+            countMenu.Visible = false
+            statMenu.Visible = false
         end
     end
     bind(close.Activated, function() showMenu(false) end)
@@ -710,7 +785,8 @@ local function createItachiUI(onChange, imageAsset)
         end,
         getState = function()
             return { enabled = state.enabled, weapon = state.weapon,
-                count = state.count, mode = state.mode }
+                count = state.count, mode = state.mode,
+                statsEnabled = state.statsEnabled, statChoice = state.statChoice }
         end,
         setEnabled = function(_, value)
             state.enabled = value == true
@@ -1718,6 +1794,34 @@ end)()
 local farmController
 local menu
 local pendingState
+local statsEnabled, statsChoice, statsGeneration = false, "Vo", 0
+local statNames = { Vo = "Melee", Kiem = "Sword",
+    Trai = "Demon Fruit", NangLuong = "Melee" }
+local function applyStats(state)
+    local on = state.statsEnabled == true
+    local choice = statNames[state.statChoice] and state.statChoice or "Vo"
+    if on == statsEnabled and choice == statsChoice then return end
+    statsEnabled, statsChoice = on, choice
+    statsGeneration += 1
+    local token = statsGeneration
+    if not on then return end
+    task.spawn(function()
+        local player = game:GetService("Players").LocalPlayer
+        while statsEnabled and statsGeneration == token do
+            local remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+            local comm = remotes and remotes:FindFirstChild("CommF_")
+            local data = player and player:FindFirstChild("Data")
+            local points = data and data:FindFirstChild("Points")
+            if comm and points and points.Value > 0 then
+                local amount = math.min(math.floor(points.Value), 100)
+                pcall(function()
+                    comm:InvokeServer("AddPoint", statNames[statsChoice], amount)
+                end)
+            end
+            task.wait(0.5)
+        end
+    end)
+end
 local function notifyStatus(message, enabled)
     if menu and type(menu.setStatus) == "function" then
         menu:setStatus(message)
@@ -1728,13 +1832,15 @@ local function notifyStatus(message, enabled)
 end
 local function applyState(state)
     pendingState = state
+    applyStats(state)
     if not farmController then return end
     local accepted = farmController:setConfig(state.enabled, state.weapon,
         state.count, state.mode or "level")
     if state.enabled and accepted == false and menu then
         menu:setEnabled(false)
         pendingState = { enabled = false, weapon = state.weapon,
-            count = state.count, mode = state.mode or "level" }
+            count = state.count, mode = state.mode or "level",
+            statsEnabled = state.statsEnabled, statChoice = state.statChoice }
     end
 end
 
@@ -1749,6 +1855,8 @@ else
 end
 
 environment.ItachiHubCleanup = function()
+    statsEnabled = false
+    statsGeneration += 1
     if farmController and type(farmController.stop) == "function" then
         pcall(function() farmController:stop() end)
     end
