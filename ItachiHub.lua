@@ -161,7 +161,7 @@ local function createItachiUI(onChange, imageAsset)
     local depth2 = make("Frame", stage, {
         Name = "Depth2", AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 14, 0.53, 17),
-        Size = UDim2.fromOffset(600, 500),
+        Size = UDim2.fromOffset(650, 610),
         BackgroundColor3 = Color3.fromRGB(5, 3, 7),
         BackgroundTransparency = 0.16, BorderSizePixel = 0, ZIndex = 3,
     })
@@ -169,14 +169,14 @@ local function createItachiUI(onChange, imageAsset)
     local depth1 = make("Frame", stage, {
         Name = "Depth1", AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 7, 0.53, 9),
-        Size = UDim2.fromOffset(600, 500),
+        Size = UDim2.fromOffset(650, 610),
         BackgroundColor3 = RED_DEEP, BorderSizePixel = 0, ZIndex = 4,
     })
     corner(depth1, 26)
     local panel = make("Frame", stage, {
         Name = "Panel", AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0.53, 0),
-        Size = UDim2.fromOffset(600, 500),
+        Size = UDim2.fromOffset(650, 610),
         BackgroundColor3 = PANEL, BorderSizePixel = 0, ZIndex = 5,
         ClipsDescendants = true,
     })
@@ -201,14 +201,14 @@ local function createItachiUI(onChange, imageAsset)
 
     local art = make("ImageLabel", panel, {
         Name = "BackgroundArt", Position = UDim2.fromOffset(-8, -8),
-        Size = UDim2.fromOffset(616, 516), BackgroundTransparency = 1,
+        Size = UDim2.fromOffset(666, 626), BackgroundTransparency = 1,
         Image = imageAsset or "", ScaleType = Enum.ScaleType.Crop,
         ImageTransparency = imageAsset and imageAsset ~= "" and 0.22 or 1,
         ZIndex = 6,
     })
     corner(art, 26)
     local artTint = make("Frame", panel, {
-        Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(600, 500),
+        Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(650, 610),
         BackgroundColor3 = Color3.fromRGB(18, 5, 11),
         BackgroundTransparency = 0.58, BorderSizePixel = 0, ZIndex = 7,
     })
@@ -223,7 +223,7 @@ local function createItachiUI(onChange, imageAsset)
         }), Rotation = 0,
     })
     local interior = make("Frame", panel, {
-        Position = UDim2.fromOffset(20, 98), Size = UDim2.fromOffset(560, 380),
+        Position = UDim2.fromOffset(20, 98), Size = UDim2.fromOffset(610, 490),
         BackgroundColor3 = Color3.fromRGB(12, 8, 13),
         BackgroundTransparency = 0.22, BorderSizePixel = 0, ZIndex = 8,
         ClipsDescendants = true,
@@ -249,7 +249,7 @@ local function createItachiUI(onChange, imageAsset)
 
     local header = make("Frame", panel, {
         Name = "DragHandle", Position = UDim2.fromOffset(12, 9),
-        Size = UDim2.fromOffset(570, 77),
+        Size = UDim2.fromOffset(620, 77),
         BackgroundTransparency = 1, ZIndex = 15, Active = true,
     })
     local emblem = make("Frame", panel, {
@@ -290,13 +290,13 @@ local function createItachiUI(onChange, imageAsset)
     local subtitle = label(panel, "BLOX FRUITS", UDim2.fromOffset(195, 18),
         UDim2.fromOffset(94, 49), 11, RED_BRIGHT, 16)
     local close = make("TextButton", panel, {
-        Position = UDim2.fromOffset(552, 25), Size = UDim2.fromOffset(28, 28),
+        Position = UDim2.fromOffset(602, 25), Size = UDim2.fromOffset(28, 28),
         BackgroundColor3 = RED_DEEP, Text = "×", Font = Enum.Font.GothamBold,
         TextSize = 23, TextColor3 = WHITE, BorderSizePixel = 0, ZIndex = 17,
     })
     corner(close, 8)
     local headRule = make("Frame", panel, {
-        Position = UDim2.fromOffset(20, 82), Size = UDim2.fromOffset(560, 2),
+        Position = UDim2.fromOffset(20, 82), Size = UDim2.fromOffset(610, 2),
         BackgroundColor3 = RED, BorderSizePixel = 0, ZIndex = 15,
     })
     make("UIGradient", headRule, {
@@ -621,7 +621,7 @@ local function createItachiUI(onChange, imageAsset)
 
     local homePage = make("Frame", interior, {
         Name = "HomePage", Position = UDim2.fromOffset(15, 52),
-        Size = UDim2.fromOffset(530, 313), BackgroundColor3 = Color3.fromRGB(20, 10, 16),
+        Size = UDim2.fromOffset(580, 423), BackgroundColor3 = Color3.fromRGB(20, 10, 16),
         BorderSizePixel = 0, ZIndex = 40,
     })
     corner(homePage, 14)
@@ -682,28 +682,55 @@ local function createItachiUI(onChange, imageAsset)
     local otherTab = choiceButton(interior, "FAM KHÁC",
         UDim2.fromOffset(192, 13), UDim2.fromOffset(142, 32))
     local fruitTab = choiceButton(interior, "FRUIT & RAID",
-        UDim2.fromOffset(340, 13), UDim2.fromOffset(205, 32))
+        UDim2.fromOffset(340, 13), UDim2.fromOffset(255, 32))
     otherTab.ZIndex, fruitTab.ZIndex = 45, 45
     local function extraPage(name, height)
         local page = make("ScrollingFrame", interior, {
             Name = name, Position = UDim2.fromOffset(15, 52),
-            Size = UDim2.fromOffset(530, 313), CanvasSize = UDim2.fromOffset(0, height),
+            Size = UDim2.fromOffset(580, 423), CanvasSize = UDim2.fromOffset(0, height),
             ScrollBarThickness = 4, BackgroundColor3 = Color3.fromRGB(20, 10, 16),
             BorderSizePixel = 0, Visible = false, ZIndex = 40,
+            ClipsDescendants = true, ScrollingDirection = Enum.ScrollingDirection.Y,
         })
         corner(page, 12)
         stroke(page, RED_DEEP, 1.5)
         return page
     end
     local otherPage = extraPage("OtherFarmPage", 313)
-    local fruitPage = extraPage("FruitRaidPage", 570)
+    local fruitPage = extraPage("FruitRaidPage", 485)
     local function extraToggle(page, text, y, key)
-        local button = choiceButton(page, "", UDim2.fromOffset(12, y),
-            UDim2.fromOffset(500, 42))
-        button.ZIndex = 42
+        local row = make("Frame", page, {
+            Position = UDim2.fromOffset(12, y), Size = UDim2.fromOffset(550, 42),
+            BackgroundColor3 = Color3.fromRGB(44, 25, 34),
+            BorderSizePixel = 0, ZIndex = 42,
+        })
+        corner(row, 9)
+        stroke(row, RED_DEEP, 1, 0.4)
+        make("UIGradient", row, {
+            Color = ColorSequence.new(Color3.fromRGB(71, 24, 37),
+                Color3.fromRGB(31, 20, 29)), Rotation = 0,
+        })
+        local caption = label(row, text, UDim2.fromOffset(408, 30),
+            UDim2.fromOffset(12, 6), 12, WHITE, 43)
+        caption.TextXAlignment = Enum.TextXAlignment.Left
+        local button = make("TextButton", row, {
+            Position = UDim2.fromOffset(441, 6), Size = UDim2.fromOffset(99, 30),
+            BackgroundColor3 = RED_DEEP, TextColor3 = WHITE,
+            Font = Enum.Font.GothamBold, TextSize = 12,
+            BorderSizePixel = 0, AutoButtonColor = false, ZIndex = 44,
+        })
+        corner(button, 8)
+        bind(button.MouseEnter, function()
+            tween(button, 0.16, Enum.EasingStyle.Quad,
+                { BackgroundColor3 = RED_BRIGHT })
+        end)
+        bind(button.MouseLeave, function()
+            tween(button, 0.16, Enum.EasingStyle.Quad,
+                { BackgroundColor3 = state[key] and RED or RED_DEEP })
+        end)
         local function refresh()
-            button.Text = text .. (state[key] and "    ● BẬT" or "    ○ TẮT")
-            button.BackgroundColor3 = state[key] and RED_DEEP or Color3.fromRGB(44, 25, 34)
+            button.Text = state[key] and "●  BẬT" or "○  TẮT"
+            button.BackgroundColor3 = state[key] and RED or RED_DEEP
         end
         refreshExtraToggles[key] = refresh
         bind(button.Activated, function()
@@ -718,7 +745,7 @@ local function createItachiUI(onChange, imageAsset)
             notify()
         end)
         refresh()
-        return button
+        return row
     end
     label(otherPage, "FARM CHEST", UDim2.fromOffset(300, 28),
         UDim2.fromOffset(15, 13), 18, WHITE, 42)
@@ -731,13 +758,13 @@ local function createItachiUI(onChange, imageAsset)
     extraToggle(fruitPage, "RANDOM DEVIL FRUIT", 42, "autoRandom")
     extraToggle(fruitPage, "TỰ ĐỘNG STORE TRÁI", 89, "autoStore")
     local sniperButton = choiceButton(fruitPage, "BLOX FRUIT SNIPER SHOP   ▾",
-        UDim2.fromOffset(12, 136), UDim2.fromOffset(500, 42))
+        UDim2.fromOffset(12, 136), UDim2.fromOffset(550, 42))
     sniperButton.ZIndex = 42
     extraToggle(fruitPage, "MUA BLOX TRÁI SNIPER SHOP", 183, "autoSniper")
     label(fruitPage, "ĐỘT KÍCH", UDim2.fromOffset(300, 26),
         UDim2.fromOffset(15, 241), 17, WHITE, 42)
     local raidButton = choiceButton(fruitPage, "SELECT RAID: FLAME   ▾",
-        UDim2.fromOffset(12, 274), UDim2.fromOffset(500, 42))
+        UDim2.fromOffset(12, 274), UDim2.fromOffset(550, 42))
     raidButton.ZIndex = 42
     extraToggle(fruitPage, "GET FRUIT INVENTORY LOW BELI", 321, "useLowFruit")
     extraToggle(fruitPage, "AUTO RAID", 368, "autoRaid")
@@ -925,14 +952,14 @@ local function createItachiUI(onChange, imageAsset)
         depth2.Visible = visible
         launcher.Visible = not visible
         if visible then
-            panel.Size = UDim2.fromOffset(545, 455)
+            panel.Size = UDim2.fromOffset(595, 555)
             panel.BackgroundTransparency = 0.2
             interior.BackgroundTransparency = 0.55
             panel.Position = UDim2.new(lastPanelPosition.X.Scale,
                 lastPanelPosition.X.Offset, lastPanelPosition.Y.Scale,
                 lastPanelPosition.Y.Offset + 18)
             openingTween = tween(panel, 0.43, Enum.EasingStyle.Back,
-                { Position = lastPanelPosition, Size = UDim2.fromOffset(600, 500),
+                { Position = lastPanelPosition, Size = UDim2.fromOffset(650, 610),
                     BackgroundTransparency = 0 })
             tween(interior, 0.43, Enum.EasingStyle.Quad,
                 { BackgroundTransparency = 0.22 })
@@ -1143,9 +1170,11 @@ local function createItachiUI(onChange, imageAsset)
         local dx = math.clamp((pointer.X - center.X) / 800, -1, 1)
         local dy = math.clamp((pointer.Y - center.Y) / 650, -1, 1)
         local tilt = dx * 1.15 + math.sin(clock * 0.8) * 0.25
-        panel.Rotation += (tilt - panel.Rotation) * math.clamp(delta * 4, 0, 1)
-        depth1.Rotation = panel.Rotation
-        depth2.Rotation = panel.Rotation
+        -- Rotating the clipping parent lets scrolling children render outside it.
+        -- Tilt only the depth layers; parallax on the art keeps the 3D effect.
+        panel.Rotation = 0
+        depth1.Rotation += (tilt - depth1.Rotation) * math.clamp(delta * 4, 0, 1)
+        depth2.Rotation = depth1.Rotation * 1.35
         art.Position = art.Position:Lerp(UDim2.fromOffset(
             -8 - dx * 8, -8 - dy * 6), math.clamp(delta * 5, 0, 1))
         rim.Transparency = 0.13 + math.sin(clock * 1.9) * 0.09
@@ -2015,7 +2044,7 @@ return function(onStatus)
         local lastProgress = os.clock()
         local lastGroup = 0
         -- Begin above the mob, then move into validated melee range if needed.
-        local hoverOffset = 14
+        local hoverOffset = 18
         local previousPlayerHealth = nil
         local lastAuraCheck = -math.huge
         local lastAuraShot = -math.huge
@@ -2032,7 +2061,7 @@ return function(onStatus)
                 lastAuraCheck = os.clock()
             end
             if previousPlayerHealth and hum.Health < previousPlayerHealth - 0.5 then
-                hoverOffset = math.min(15.5, hoverOffset + 0.6)
+                hoverOffset = math.min(21, hoverOffset + 0.8)
                 status("Quái đánh trúng; đang nâng độ cao bay")
             end
             previousPlayerHealth = hum.Health
@@ -2097,9 +2126,9 @@ return function(onStatus)
                 lastHealth = targetHum.Health
                 lastProgress = os.clock()
                 status("Đang đánh " .. data[2] .. " (" .. math.floor(targetHum.Health) .. " máu)")
-            elseif os.clock() - lastProgress > 1 and hoverOffset > 3.5 then
+            elseif os.clock() - lastProgress > 1 and hoverOffset > 11.5 then
                 if auraVerified then auraVerified = false end
-                hoverOffset = math.max(3.5, hoverOffset - 1.5)
+                hoverOffset = math.max(11.5, hoverOffset - 1.5)
                 lastProgress = os.clock()
                 status("Chưa có sát thương; đang vào sát tầm đánh")
             elseif os.clock() - lastProgress > 5 then
@@ -2431,6 +2460,15 @@ return function(report)
             workspace:FindFirstChild("WorldOrigin")
         return origin and origin:FindFirstChild("Locations")
     end
+    local function sea()
+        local id = game.PlaceId
+        if id == 2753915549 or id == 85211729168715 then return 1 end
+        if id == 4442272183 or id == 79091703265657 then return 2 end
+        if id == 7449423635 or id == 100117331123089 then return 3 end
+        local map = workspace:FindFirstChild("Map")
+        if map and map:FindFirstChild("Boat Castle") then return 3 end
+        if map and map:FindFirstChild("CircleIsland") then return 2 end
+    end
     local function chestPart()
         local _, root = character()
         if not root then return nil end
@@ -2562,7 +2600,13 @@ return function(report)
         end
     end)
     local nextChip = 0
+    local lastSeaTravel = -math.huge
+    local missingRaidButton = 0
     local function lowFruit(remote)
+        if config.raidName == "Dough" or config.raidName == "Phoenix" then
+            status("Raid nâng cao không dùng trái dưới 1 triệu Beli; sẽ giữ trái")
+            return false
+        end
         local ok, inventory = pcall(function() return remote:InvokeServer("getInventory") end)
         if not ok or type(inventory) ~= "table" then return false end
         local prices = {}
@@ -2581,8 +2625,14 @@ return function(report)
                 end
             end
         end
-        if not choice then return false end
-        local loaded = pcall(function() remote:InvokeServer("LoadFruit", choice) end)
+        if not choice then
+            status("Không có trái trong kho dưới 1 triệu Beli để đổi chip")
+            return false
+        end
+        local loaded, answer = pcall(function()
+            return remote:InvokeServer("LoadFruit", choice)
+        end)
+        loaded = loaded and answer ~= false
         if loaded then status("Đã lấy trái " .. choice .. " để đổi chip") end
         return loaded
     end
@@ -2600,22 +2650,57 @@ return function(report)
     end
     local function startRaid()
         local map = workspace:FindFirstChild("Map")
-        local summon = map and (map:FindFirstChild("CircleIsland") or
-            map:FindFirstChild("Boat Castle"))
-        summon = summon and summon:FindFirstChild("RaidSummon2", true)
+        local summon = map and map:FindFirstChild("RaidSummon2", true)
         local button = summon and summon:FindFirstChild("Button", true)
         local detector = button and button:FindFirstChildWhichIsA("ClickDetector", true)
-        if not detector then status("Chưa tìm thấy nút mở raid ở biển hiện tại"); return end
+        if not detector then
+            missingRaidButton += 1
+            local currentSea = sea()
+            if currentSea == 1 then
+                local remote = comm()
+                if remote and os.clock() - lastSeaTravel >= 20 then
+                    lastSeaTravel = os.clock()
+                    status("Đang chuyển sang Biển 2 để mở raid")
+                    pcall(function() remote:InvokeServer("TravelDressrosa") end)
+                end
+                return
+            end
+            local markerName = currentSea == 3 and "Castle on the Sea" or "Hot and Cold"
+            local markers = locations()
+            local marker = markers and markers:FindFirstChild(markerName)
+            if marker and marker:IsA("BasePart") then
+                status("Đang tới khu raid: " .. markerName)
+                moveTo(marker.Position + Vector3.new(0, 20, 0),
+                    function() return config.autoRaid end)
+            elseif currentSea == 3 then
+                status("Đang tới Castle on the Sea để tìm nút raid")
+                moveTo(Vector3.new(-5097, 315, -3177),
+                    function() return config.autoRaid end)
+            else
+                status("Chưa tìm thấy khu mở raid trong biển hiện tại")
+            end
+            if currentSea == 3 and missingRaidButton >= 3 and
+                os.clock() - lastSeaTravel >= 20 then
+                local remote = comm()
+                if remote then
+                    lastSeaTravel = os.clock()
+                    status("Không thấy nút ở Biển 3; đang chuyển sang Biển 2")
+                    pcall(function() remote:InvokeServer("TravelDressrosa") end)
+                end
+            end
+            return
+        end
+        missingRaidButton = 0
+        local part = detector.Parent
+        if part and part:IsA("BasePart") then
+            moveTo(part.Position + Vector3.new(0, 3, 0),
+                function() return config.autoRaid end)
+        end
         if type(fireclickdetector) == "function" then
             pcall(fireclickdetector, detector)
         else
-            local part = detector.Parent
-            if part and part:IsA("BasePart") then
-                moveTo(part.Position + Vector3.new(0, 2, 0),
-                    function() return config.autoRaid end)
-                status("Trình chạy cần fireclickdetector để mở raid")
-                return
-            end
+            status("Trình chạy cần fireclickdetector để mở raid")
+            return
         end
         status("Đã thử mở raid " .. tostring(config.raidName))
     end
@@ -2652,7 +2737,14 @@ return function(report)
     end
     task.spawn(function()
         while alive do
-            if config.autoRaid then
+            if config.autoRaid and sea() == 1 then
+                local remote = comm()
+                if remote and os.clock() - lastSeaTravel >= 20 then
+                    lastSeaTravel = os.clock()
+                    status("Đang chuyển sang Biển 2 để mở raid")
+                    pcall(function() remote:InvokeServer("TravelDressrosa") end)
+                end
+            elseif config.autoRaid then
                 local remote = comm()
                 local island = raidIsland()
                 if island then
